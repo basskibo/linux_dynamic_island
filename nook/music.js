@@ -15,6 +15,8 @@ class MusicView extends St.BoxLayout {
     _init(island) {
         super._init({style_class: 'di-music', x_expand: true});
         this.layout_manager.orientation = Clutter.Orientation.VERTICAL;
+        this._gettext = island._gettext ?? (s => s);
+        const _ = this._gettext;
         this._player = null;
 
         const top = new St.BoxLayout({style_class: 'di-music-top'});
@@ -41,16 +43,16 @@ class MusicView extends St.BoxLayout {
         this.add_child(top);
 
         this._controls = new St.BoxLayout({style_class: 'di-music-controls', x_expand: true});
-        this._shuffle = new St.Button({style_class: 'di-btn di-music-side', accessible_name: 'Shuffle',
+        this._shuffle = new St.Button({style_class: 'di-btn di-music-side', accessible_name: _('Shuffle'),
             child: new St.Icon({icon_name: 'media-playlist-shuffle-symbolic'})});
         this._shuffle.connect('clicked', () => this._setShuffle(!this._shuffleOn));
-        this._play = island._button('pause', () => this._player?.playPause());
+        this._play = island._button('pause', () => this._player?.playPause(), _('Play'));
         this._play.add_style_class_name('di-music-play');
-        this._appButton = new St.Button({style_class: 'di-btn di-music-side', accessible_name: 'Open the player', child: new St.Icon()});
+        this._appButton = new St.Button({style_class: 'di-btn di-music-side', accessible_name: _('Open the player'), child: new St.Icon()});
         this._appButton.connect('clicked', () => this._player?.raise());
         // Spacers between the buttons spread them over the whole width
-        const buttons = [this._shuffle, island._button('previous', () => this._player?.previous()), this._play,
-            island._button('next', () => this._player?.next()), this._appButton];
+        const buttons = [this._shuffle, island._button('previous', () => this._player?.previous(), _('Previous track')), this._play,
+            island._button('next', () => this._player?.next(), _('Next track')), this._appButton];
         buttons.forEach((button, i) => {
             if (i)
                 this._controls.add_child(new St.Widget({x_expand: true}));
@@ -64,13 +66,14 @@ class MusicView extends St.BoxLayout {
 
     // player null = nothing playing
     update(player, source, playIcon) {
+        const _ = this._gettext;
         this._player = player;
         this._controls.visible = !!player;
         this.eq.visible = !!player;
         this._badge.visible = !!player;
         if (!player) {
-            this._title.text = 'Nothing playing';
-            this._artist.text = 'Start music in any player';
+            this._title.text = _('Nothing playing');
+            this._artist.text = _('Start music in any player');
             this._art.style = null;
             return;
         }
@@ -79,6 +82,7 @@ class MusicView extends St.BoxLayout {
         this._badge.gicon = typeof source.icon === 'string' ? new Gio.ThemedIcon({name: source.icon}) : source.icon;
         this._appButton.child.gicon = this._badge.gicon;
         this._play.child.gicon = playIcon;
+        this._play.accessible_name = player.status === 'Playing' ? _('Pause') : _('Play');
         this._readShuffle(player._busName);
     }
 

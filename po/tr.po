@@ -1,0 +1,573 @@
+# Turkish translation for Dynamic Island.
+# Copyright (C) 2026 Dynamic Island contributors
+# This file is distributed under the same license as the Dynamic Island package.
+# Enes <droithim0@gmail.com>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Dynamic Island 3.7\n"
+"Report-Msgid-Bugs-To: https://github.com/basskibo/linux_dynamic_island/issues\n"
+"POT-Creation-Date: 2026-12-07 18:20+0300\n"
+"PO-Revision-Date: 2026-12-07 18:20+0300\n"
+"Last-Translator: Enes <droithim0@gmail.com>\n"
+"Language-Team: Turkish\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: island.js:194 nook/music.js:54
+msgid "Previous track"
+msgstr "Önceki parça"
+
+#: island.js:195 island.js:491 nook/music.js:49 nook/music.js:85
+msgid "Play"
+msgstr "Oynat"
+
+#: island.js:198 nook/music.js:55
+msgid "Next track"
+msgstr "Sonraki parça"
+
+#: island.js:491 nook/focus.js:180 nook/focus.js:270 nook/music.js:85
+msgid "Pause"
+msgstr "Duraklat"
+
+#: nook.js:39
+msgid "Added to the tray"
+msgstr "Tepsiye eklendi"
+
+#: nook.js:39
+#, javascript-format
+msgid "%d files added to the tray"
+msgstr "%d dosya tepsiye eklendi"
+
+#: nook.js:51
+msgid "Music"
+msgstr "Müzik"
+
+#: nook.js:52 prefs.js:34
+msgid "Calendar"
+msgstr "Takvim"
+
+#: nook.js:53 nook/focus.js:12 prefs.js:35
+msgid "Focus"
+msgstr "Odaklan"
+
+#: nook.js:54 nook/notifications.js:30 prefs.js:36
+msgid "Notifications"
+msgstr "Bildirimler"
+
+#: nook.js:55
+msgid "Tray"
+msgstr "Tepsi"
+
+#: nook.js:56
+msgid "Claude"
+msgstr "Claude"
+
+#: nook/agents.js:100
+msgid "Claude Code needs you"
+msgstr "Claude Code sizi bekliyor"
+
+#: nook/agents.js:130
+#, javascript-format
+msgid "%d waiting"
+msgstr "%d bekliyor"
+
+#: nook/agents.js:133
+msgid "Nothing to approve. Requests from Claude Code show up here."
+msgstr "Onaylanacak bir şey yok. Claude Code istekleri burada görünür."
+
+#: nook/agents.js:139 nook/notifications.js:100
+#, javascript-format
+msgid "+%d more"
+msgstr "+%d tane daha"
+
+#: nook/agents.js:144
+msgid "Tool"
+msgstr "Araç"
+
+#: nook/agents.js:153
+msgid "Deny"
+msgstr "Reddet"
+
+#: nook/agents.js:153
+msgid "Allow"
+msgstr "İzin ver"
+
+#: nook/calendar.js:62
+#, javascript-format
+msgid "W%d"
+msgstr "H%d"
+
+#: nook/calendar.js:80
+msgid "No events this week"
+msgstr "Bu hafta etkinlik yok"
+
+#: nook/calendar.js:93
+msgid "All day"
+msgstr "Tüm gün"
+
+#: nook/focus.js:12
+msgid "Break"
+msgstr "Mola"
+
+#: nook/focus.js:171
+msgid "Start Timer"
+msgstr "Zamanlayıcıyı Başlat"
+
+#: nook/focus.js:178
+msgid "Sound when the timer ends"
+msgstr "Süre bitince ses çal"
+
+#: nook/focus.js:181
+msgid "Stop"
+msgstr "Durdur"
+
+#: nook/focus.js:255
+msgid "Timer finished"
+msgstr "Zamanlayıcı bitti"
+
+#: nook/focus.js:256
+msgid "Focus done · time for a break"
+msgstr "Odaklanma bitti · mola zamanı"
+
+#: nook/focus.js:256
+msgid "Break over · back to focus"
+msgstr "Mola bitti · odaklanmaya dön"
+
+#: nook/focus.js:270
+msgid "Resume"
+msgstr "Devam et"
+
+#: nook/focus.js:290
+msgid "To-dos"
+msgstr "Yapılacaklar"
+
+#: nook/focus.js:298
+msgid "+  Add a task"
+msgstr "+  Görev ekle"
+
+#: nook/focus.js:300
+msgid "New task"
+msgstr "Yeni görev"
+
+#: nook/focus.js:332
+msgid "Nothing to do"
+msgstr "Yapılacak bir şey yok"
+
+#: nook/focus.js:340
+msgid "Mark as not done"
+msgstr "Yapılmadı olarak işaretle"
+
+#: nook/focus.js:340
+msgid "Mark as done"
+msgstr "Yapıldı olarak işaretle"
+
+#: nook/focus.js:354
+msgid "Remove task"
+msgstr "Görevi kaldır"
+
+#: nook/music.js:46
+msgid "Shuffle"
+msgstr "Karıştır"
+
+#: nook/music.js:51
+msgid "Open the player"
+msgstr "Oynatıcıyı aç"
+
+#: nook/music.js:75
+msgid "Nothing playing"
+msgstr "Hiçbir şey çalmıyor"
+
+#: nook/music.js:76
+msgid "Start music in any player"
+msgstr "Herhangi bir oynatıcıda müzik başlatın"
+
+#: nook/notifications.js:14
+msgid "now"
+msgstr "şimdi"
+
+#: nook/notifications.js:16
+#, javascript-format
+msgid "%dm"
+msgstr "%ddk"
+
+#: nook/notifications.js:17
+#, javascript-format
+msgid "%dh"
+msgstr "%ds"
+
+#: nook/notifications.js:17
+#, javascript-format
+msgid "%dd"
+msgstr "%dg"
+
+#: nook/notifications.js:31 nook/tray.js:35
+msgid "Clear"
+msgstr "Temizle"
+
+#: nook/notifications.js:96
+msgid "No notifications"
+msgstr "Bildirim yok"
+
+#: nook/notifications.js:124
+msgid "Dismiss"
+msgstr "Kapat"
+
+#: nook/tray.js:34 prefs.js:37
+msgid "Files tray"
+msgstr "Dosya tepsisi"
+
+#: nook/tray.js:86
+msgid "In Files, right-click › Scripts › Send to notch"
+msgstr "Dosyalar’da sağ tık › Betikler › Çentiğe gönder"
+
+#: nook/tray.js:105
+#, javascript-format
+msgid "Open %s"
+msgstr "%s dosyasını aç"
+
+#: nook/tray.js:117
+msgid "Show in folder"
+msgstr "Klasörde göster"
+
+#: nook/tray.js:118
+msgid "Copy file"
+msgstr "Dosyayı kopyala"
+
+#: nook/tray.js:119
+msgid "Remove from tray"
+msgstr "Tepsiden kaldır"
+
+#: prefs.js:11
+msgid "Top center"
+msgstr "Üst orta"
+
+#: prefs.js:11
+msgid "Top left"
+msgstr "Üst sol"
+
+#: prefs.js:11
+msgid "Top right"
+msgstr "Üst sağ"
+
+#: prefs.js:12
+msgid "Bottom center"
+msgstr "Alt orta"
+
+#: prefs.js:12
+msgid "Bottom left"
+msgstr "Alt sol"
+
+#: prefs.js:12
+msgid "Bottom right"
+msgstr "Alt sağ"
+
+#: prefs.js:13
+msgid "Top bar, left (after Activities)"
+msgstr "Üst çubuk, sol (Etkinlikler'den sonra)"
+
+#: prefs.js:13
+msgid "Top bar, left of clock"
+msgstr "Üst çubuk, saatin solu"
+
+#: prefs.js:14
+msgid "Top bar, right of clock"
+msgstr "Üst çubuk, saatin sağı"
+
+#: prefs.js:14
+msgid "Top bar, right (before system menu)"
+msgstr "Üst çubuk, sağ (sistem menüsünden önce)"
+
+#: prefs.js:15
+msgid "Top bar, around the clock (like the iPhone notch)"
+msgstr "Üst çubuk, saatin etrafı (iPhone çentiği gibi)"
+
+#: prefs.js:19
+msgid "Bars"
+msgstr "Çubuklar"
+
+#: prefs.js:19
+msgid "Spectrum"
+msgstr "Spektrum"
+
+#: prefs.js:19
+msgid "Segments"
+msgstr "Bölümler"
+
+#: prefs.js:20
+msgid "Solid"
+msgstr "Dolgulu"
+
+#: prefs.js:20
+msgid "Wave"
+msgstr "Dalga"
+
+#: prefs.js:20
+msgid "Ribbon"
+msgstr "Şerit"
+
+#: prefs.js:23
+msgid "Auto (round, rounded when expanded)"
+msgstr "Otomatik (beklerken yuvarlak, genişleyince yuvarlatılmış)"
+
+#: prefs.js:23
+msgid "Circle"
+msgstr "Daire"
+
+#: prefs.js:23
+msgid "Rounded square"
+msgstr "Yuvarlatılmış kare"
+
+#: prefs.js:23
+msgid "Square"
+msgstr "Kare"
+
+#: prefs.js:25
+msgid "None"
+msgstr "Yok"
+
+#: prefs.js:25
+msgid "Subtle"
+msgstr "İnce"
+
+#: prefs.js:25
+msgid "White"
+msgstr "Beyaz"
+
+#: prefs.js:25
+msgid "Visualizer color"
+msgstr "Görselleştirici rengi"
+
+#: prefs.js:27
+msgid "Black"
+msgstr "Siyah"
+
+#: prefs.js:27
+msgid "Glass"
+msgstr "Cam"
+
+#: prefs.js:29
+msgid "Hover"
+msgstr "Üzerine gelince"
+
+#: prefs.js:29
+msgid "Click"
+msgstr "Tıklayınca"
+
+#: prefs.js:29
+msgid "Hover or click"
+msgstr "Üzerine gelince veya tıklayınca"
+
+#: prefs.js:31
+msgid "Full (tabs: music, calendar, focus…)"
+msgstr "Tam (sekmeler: müzik, takvim, odaklan…)"
+
+#: prefs.js:31
+msgid "Basic (music only, like before)"
+msgstr "Temel (sadece müzik, eskisi gibi)"
+
+#: prefs.js:34
+msgid "Week events and the month"
+msgstr "Haftalık etkinlikler ve ay görünümü"
+
+#: prefs.js:35
+msgid "Pomodoro timer and to-dos"
+msgstr "Pomodoro zamanlayıcısı ve yapılacaklar"
+
+#: prefs.js:36
+msgid "Clicking the clock opens them instead of the calendar menu"
+msgstr "Saate tıklamak takvim menüsü yerine bunları açar"
+
+#: prefs.js:37
+msgid "Drop files on the notch to keep them for later"
+msgstr "Sonrası için saklamak üzere dosyaları çentiğe bırakın"
+
+#: prefs.js:38
+msgid "Claude Code"
+msgstr "Claude Code"
+
+#: prefs.js:38
+msgid "Approve or deny requests from the notch"
+msgstr "İstekleri çentikten onaylayın veya reddedin"
+
+#: prefs.js:42
+msgid "Volume and brightness"
+msgstr "Ses ve parlaklık"
+
+#: prefs.js:43
+msgid "Charger"
+msgstr "Şarj durumu"
+
+#: prefs.js:44
+msgid "Screen recording"
+msgstr "Ekran kaydı"
+
+#: prefs.js:45
+msgid "Bluetooth devices"
+msgstr "Bluetooth aygıtları"
+
+#: prefs.js:46
+msgid "Download and copy progress"
+msgstr "İndirme ve kopyalama ilerlemesi"
+
+#: prefs.js:54
+msgid "Position"
+msgstr "Konum"
+
+#: prefs.js:57
+msgid "Location"
+msgstr "Yerleşim"
+
+#: prefs.js:64
+msgid "Distance from edge"
+msgstr "Kenardan uzaklık"
+
+#: prefs.js:65
+msgid "Pixels, not used in the top bar"
+msgstr "Piksel cinsinden, üst çubukta kullanılmaz"
+
+#: prefs.js:71
+msgid "Width"
+msgstr "Genişlik"
+
+#: prefs.js:72
+msgid "Minimum width in pixels, 0 fits the content, below 0 makes the resting island tighter"
+msgstr "Piksel cinsinden minimum genişlik; 0 içeriğe uyarlar, 0'ın altı bekleme halindeki adayı daraltır"
+
+#: prefs.js:78
+msgid "Max text width"
+msgstr "Maksimum metin genişliği"
+
+#: prefs.js:79
+msgid "Longer titles are cut with an ellipsis, lower makes the island narrower"
+msgstr "Daha uzun başlıklar üç nokta ile kısaltılır, düşük değer adayı daraltır"
+
+#: prefs.js:87
+msgid "Open details on"
+msgstr "Ayrıntıları açma yöntemi"
+
+#: prefs.js:88
+msgid "With click, a second click opens the player"
+msgstr "Tıklama modunda ikinci tıklama oynatıcıyı açar"
+
+#: prefs.js:95
+msgid "Style"
+msgstr "Stil"
+
+#: prefs.js:96
+msgid "Glass is translucent; black looks like a real notch"
+msgstr "Cam yarı saydamdır; siyah gerçek bir çentik gibi görünür"
+
+#: prefs.js:108
+msgid "Cover art"
+msgstr "Albüm kapağı"
+
+#: prefs.js:110
+msgid "Size"
+msgstr "Boyut"
+
+#: prefs.js:111
+msgid "Resting island, in pixels. Above 32 the island gets taller than the top bar"
+msgstr "Bekleme halindeki ada için piksel cinsinden. 32’nin üzerinde ada üst çubuktan uzun olur"
+
+#: prefs.js:117
+msgid "Expanded size"
+msgstr "Genişletilmiş boyut"
+
+#: prefs.js:118
+msgid "Details view, in pixels"
+msgstr "Ayrıntı görünümü için piksel cinsinden"
+
+#: prefs.js:123 prefs.js:135
+msgid "Shape"
+msgstr "Şekil"
+
+#: prefs.js:124
+msgid "Frame"
+msgstr "Çerçeve"
+
+#: prefs.js:125
+msgid "Show when resting"
+msgstr "Bekleme halinde göster"
+
+#: prefs.js:125
+msgid "Turn off for a narrower island"
+msgstr "Daha dar bir ada için kapatın"
+
+#: prefs.js:128
+msgid "Spin like a vinyl"
+msgstr "Plak gibi döndür"
+
+#: prefs.js:128
+msgid "Turns while playing, looks best with the circle shape"
+msgstr "Çalarken döner, en iyi daire şekliyle görünür"
+
+#: prefs.js:133
+msgid "Music visualizer"
+msgstr "Müzik görselleştirici"
+
+#: prefs.js:160
+msgid "Back to orange"
+msgstr "Turuncuya sıfırla"
+
+#: prefs.js:165
+msgid "Color"
+msgstr "Renk"
+
+#: prefs.js:171
+msgid "Notch"
+msgstr "Çentik"
+
+#: prefs.js:171
+msgid "With the location set to around the clock"
+msgstr "Yerleşim saatin etrafı olarak ayarlandığında"
+
+#: prefs.js:172
+msgid "Mode"
+msgstr "Mod"
+
+#: prefs.js:185
+msgid "Show in island"
+msgstr "Adada göster"
+
+#: sources/battery.js:52
+#, javascript-format
+msgid "Fully charged · %d%%"
+msgstr "Tam şarj oldu · %%%d"
+
+#: sources/battery.js:54
+#, javascript-format
+msgid "Charging · %d%%"
+msgstr "Şarj · %%%d"
+
+#: sources/battery.js:54
+#, javascript-format
+msgid "On battery · %d%%"
+msgstr "Pilde · %%%d"
+
+#: sources/bluetooth.js:47
+#, javascript-format
+msgid "%s connected · %d%%"
+msgstr "%s bağlandı · %%%d"
+
+#: sources/bluetooth.js:48
+#, javascript-format
+msgid "%s connected"
+msgstr "%s bağlandı"
+
+#: sources/bluetooth.js:49
+#, javascript-format
+msgid "%s disconnected"
+msgstr "%s bağlantısı kesildi"
+
+#: sources/progress.js:73
+#, javascript-format
+msgid "%d%%"
+msgstr "%%%d"
+
+#: sources/recording.js:49
+msgid "Stop screen recording"
+msgstr "Ekran kaydını durdur"

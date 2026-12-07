@@ -10,13 +10,23 @@ import {RecordingSource} from './sources/recording.js';
 
 const SOURCES = [MediaSource, OsdSource, BatterySource, RecordingSource, BluetoothSource, ProgressSource];
 
+function format(str, ...args) {
+    let i = 0;
+    return str.replace(/%(?:(\d+)\$)?([sd%])/g, (_, pos, spec) =>
+        spec === '%' ? '%' : String(args[pos ? pos - 1 : i++] ?? ''));
+}
+
 export default class DynamicIslandExtension extends Extension {
     enable() {
+        const gettext = (str, ...args) => {
+            const translated = this.gettext(str);
+            return args.length ? format(translated, ...args) : translated;
+        };
         this._settings = this.getSettings();
-        this._island = new Island(this._settings);
+        this._island = new Island(this._settings, gettext);
         this._sources = [];
         try {
-            SOURCES.forEach(Source => this._sources.push(new Source(this._island, this._settings)));
+            SOURCES.forEach(Source => this._sources.push(new Source(this._island, this._settings, gettext)));
         } catch (e) {
             // The shell won't call disable() after a failed enable(), so the OSD patch and island would stay behind
             this.disable();

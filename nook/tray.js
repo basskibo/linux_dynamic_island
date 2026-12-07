@@ -22,15 +22,17 @@ function iconButton(iconName, label, callback) {
 // "Send to notch" Nautilus script; a tile opens the file, shows it in its folder, copies it or drops it.
 export const TrayView = GObject.registerClass(
 class TrayView extends St.BoxLayout {
-    _init(settings, enabled, onAdded) {
+    _init(settings, enabled, onAdded, gettext = s => s) {
         super._init({style_class: 'di-tray'});
         this.layout_manager.orientation = Clutter.Orientation.VERTICAL;
         this._settings = settings;
         this._enabled = enabled;
         this._onAdded = onAdded;
+        this._gettext = gettext;
+        const _ = gettext;
         const header = new St.BoxLayout({style_class: 'di-tray-header'});
-        header.add_child(new St.Label({text: 'Files tray', style_class: 'di-tray-title', x_expand: true}));
-        this._clear = new St.Button({style_class: 'di-tray-clear', label: 'Clear'});
+        header.add_child(new St.Label({text: _('Files tray'), style_class: 'di-tray-title', x_expand: true}));
+        this._clear = new St.Button({style_class: 'di-tray-clear', label: _('Clear')});
         this._clear.connect('clicked', () => settings.set_strv('tray', []));
         header.add_child(this._clear);
         this.add_child(header);
@@ -75,12 +77,13 @@ class TrayView extends St.BoxLayout {
             this._settings.set_strv('tray', files.map(file => file.get_uri()));
             return;
         }
+        const _ = this._gettext;
         this._clear.visible = files.length > 0;
         if (!files.length) {
             const empty = new St.BoxLayout({style_class: 'di-tray-empty', x_expand: true});
             empty.layout_manager.orientation = Clutter.Orientation.VERTICAL;
             empty.add_child(new St.Icon({icon_name: 'folder-download-symbolic', style_class: 'di-tray-empty-icon', x_align: Clutter.ActorAlign.CENTER}));
-            empty.add_child(new St.Label({text: 'In Files, right-click › Scripts › Send to notch', x_align: Clutter.ActorAlign.CENTER}));
+            empty.add_child(new St.Label({text: _('In Files, right-click › Scripts › Send to notch'), x_align: Clutter.ActorAlign.CENTER}));
             this._tiles.add_child(empty);
             return;
         }
@@ -91,6 +94,7 @@ class TrayView extends St.BoxLayout {
     }
 
     _tile(file) {
+        const _ = this._gettext;
         const uri = file.get_uri();
         let info = null;
         try {
@@ -98,7 +102,7 @@ class TrayView extends St.BoxLayout {
         } catch {}
         const tile = new St.BoxLayout({style_class: 'di-tile', reactive: true, track_hover: true});
         tile.layout_manager.orientation = Clutter.Orientation.VERTICAL;
-        const open = new St.Button({style_class: 'di-tile-open', accessible_name: `Open ${file.get_basename()}`});
+        const open = new St.Button({style_class: 'di-tile-open', accessible_name: _('Open %s', file.get_basename())});
         const body = new St.BoxLayout();
         body.layout_manager.orientation = Clutter.Orientation.VERTICAL;
         body.add_child(new St.Icon({gicon: info?.get_icon() ?? new Gio.ThemedIcon({name: 'text-x-generic'}), style_class: 'di-tile-icon', x_align: Clutter.ActorAlign.CENTER}));
@@ -110,9 +114,9 @@ class TrayView extends St.BoxLayout {
         tile.add_child(open);
 
         const actions = new St.BoxLayout({style_class: 'di-tile-actions', x_align: Clutter.ActorAlign.CENTER, opacity: 0});
-        actions.add_child(iconButton('folder-open-symbolic', 'Show in folder', () => this._showInFolder(uri)));
-        actions.add_child(iconButton('edit-copy-symbolic', 'Copy file', () => this._copy(uri)));
-        actions.add_child(iconButton('window-close-symbolic', 'Remove from tray', () => this._remove(uri)));
+        actions.add_child(iconButton('folder-open-symbolic', _('Show in folder'), () => this._showInFolder(uri)));
+        actions.add_child(iconButton('edit-copy-symbolic', _('Copy file'), () => this._copy(uri)));
+        actions.add_child(iconButton('window-close-symbolic', _('Remove from tray'), () => this._remove(uri)));
         tile.add_child(actions);
         tile.connect('notify::hover', () => (actions.opacity = tile.hover ? 255 : 0));
         return tile;

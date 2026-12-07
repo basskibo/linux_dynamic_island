@@ -118,7 +118,7 @@ const toGicon = icon => typeof icon === 'string' ? new Gio.ThemedIcon({name: ico
 
 export const Island = GObject.registerClass(
 class Island extends St.BoxLayout {
-    _init(settings) {
+    _init(settings, gettext = s => s) {
         super._init({
             style_class: 'di-island',
             reactive: true,
@@ -128,6 +128,7 @@ class Island extends St.BoxLayout {
             pivot_point: new Graphene.Point({x: 0.5, y: 0.5}),
         });
         this._settings = settings;
+        this._gettext = gettext;
         this._player = null;
         this._playing = false;
         this._hasMusic = false;
@@ -188,12 +189,13 @@ class Island extends St.BoxLayout {
         this._eqTimeline = new Clutter.Timeline({actor: this._eq, duration: 1000, repeat_count: -1});
         this._eqTimeline.connect('new-frame', () => this._stepEq(this._eqTimeline.get_delta() / 1000));
 
+        const _ = this._gettext;
         this._controls = new St.BoxLayout({style_class: 'di-controls', visible: false, x_align: Clutter.ActorAlign.START});
-        this._controls.add_child(this._button('previous', () => this._player?.previous()));
-        this._playButton = this._button('pause', () => this._player?.playPause());
+        this._controls.add_child(this._button('previous', () => this._player?.previous(), _('Previous track')));
+        this._playButton = this._button('pause', () => this._player?.playPause(), _('Play'));
         this._playButton.add_style_class_name('di-play');
         this._controls.add_child(this._playButton);
-        this._controls.add_child(this._button('next', () => this._player?.next()));
+        this._controls.add_child(this._button('next', () => this._player?.next(), _('Next track')));
         this._media.add_child(this._controls);
 
 
@@ -468,20 +470,25 @@ class Island extends St.BoxLayout {
         return Clutter.EVENT_STOP;
     }
 
-    _button(name, callback) {
-        const button = new St.Button({style_class: 'di-btn', child: new St.Icon({gicon: icon(name)})});
+    _button(name, callback, accessibleName = null) {
+        const props = {style_class: 'di-btn', child: new St.Icon({gicon: icon(name)})};
+        if (accessibleName)
+            props.accessible_name = accessibleName;
+        const button = new St.Button(props);
         button.connect('clicked', callback);
         return button;
     }
 
     // source is the app playing: {name, icon}
     setPlayer(player, source) {
+        const _ = this._gettext;
         this._player = player;
         this._hasMusic = !!player && !!player.trackTitle && player.status !== 'Stopped';
         // Kept here: the timers below would throw reading a player the shell just closed, which stops them
         this._playing = this._hasMusic && player.status === 'Playing';
         if (this._hasMusic) {
-            this._playButton.child.gicon = icon(player.status === 'Playing' ? 'pause' : 'play');
+            this._playButton.child.gicon = icon(this._playing ? 'pause' : 'play');
+            this._playButton.accessible_name = this._playing ? _('Pause') : _('Play');
             this._nook.music.update(player, source, this._playButton.child.gicon);
             this._sourceIcon.gicon = toGicon(source.icon);
             this._sourceLabel.text = source.name;
@@ -571,6 +578,7 @@ class Island extends St.BoxLayout {
         icon.style = opts.color ? `color: ${opts.color};` : null;
         label.text = opts.text ?? '';
         label.visible = !!opts.text;
+        chip.accessible_name = opts.accessibleName ?? '';
         if (added)
             this._refresh();
     }

@@ -1,0 +1,573 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Dynamic Island package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Dynamic Island 3.7\n"
+"Report-Msgid-Bugs-To: https://github.com/basskibo/linux_dynamic_island/issues\n"
+"POT-Creation-Date: 2026-12-07 18:20+0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: island.js:194 nook/music.js:54
+msgid "Previous track"
+msgstr ""
+
+#: island.js:195 island.js:491 nook/music.js:49 nook/music.js:85
+msgid "Play"
+msgstr ""
+
+#: island.js:198 nook/music.js:55
+msgid "Next track"
+msgstr ""
+
+#: island.js:491 nook/focus.js:180 nook/focus.js:270 nook/music.js:85
+msgid "Pause"
+msgstr ""
+
+#: nook.js:39
+msgid "Added to the tray"
+msgstr ""
+
+#: nook.js:39
+#, javascript-format
+msgid "%d files added to the tray"
+msgstr ""
+
+#: nook.js:51
+msgid "Music"
+msgstr ""
+
+#: nook.js:52 prefs.js:34
+msgid "Calendar"
+msgstr ""
+
+#: nook.js:53 nook/focus.js:12 prefs.js:35
+msgid "Focus"
+msgstr ""
+
+#: nook.js:54 nook/notifications.js:30 prefs.js:36
+msgid "Notifications"
+msgstr ""
+
+#: nook.js:55
+msgid "Tray"
+msgstr ""
+
+#: nook.js:56
+msgid "Claude"
+msgstr ""
+
+#: nook/agents.js:100
+msgid "Claude Code needs you"
+msgstr ""
+
+#: nook/agents.js:130
+#, javascript-format
+msgid "%d waiting"
+msgstr ""
+
+#: nook/agents.js:133
+msgid "Nothing to approve. Requests from Claude Code show up here."
+msgstr ""
+
+#: nook/agents.js:139 nook/notifications.js:100
+#, javascript-format
+msgid "+%d more"
+msgstr ""
+
+#: nook/agents.js:144
+msgid "Tool"
+msgstr ""
+
+#: nook/agents.js:153
+msgid "Deny"
+msgstr ""
+
+#: nook/agents.js:153
+msgid "Allow"
+msgstr ""
+
+#: nook/calendar.js:62
+#, javascript-format
+msgid "W%d"
+msgstr ""
+
+#: nook/calendar.js:80
+msgid "No events this week"
+msgstr ""
+
+#: nook/calendar.js:93
+msgid "All day"
+msgstr ""
+
+#: nook/focus.js:12
+msgid "Break"
+msgstr ""
+
+#: nook/focus.js:171
+msgid "Start Timer"
+msgstr ""
+
+#: nook/focus.js:178
+msgid "Sound when the timer ends"
+msgstr ""
+
+#: nook/focus.js:181
+msgid "Stop"
+msgstr ""
+
+#: nook/focus.js:255
+msgid "Timer finished"
+msgstr ""
+
+#: nook/focus.js:256
+msgid "Focus done · time for a break"
+msgstr ""
+
+#: nook/focus.js:256
+msgid "Break over · back to focus"
+msgstr ""
+
+#: nook/focus.js:270
+msgid "Resume"
+msgstr ""
+
+#: nook/focus.js:290
+msgid "To-dos"
+msgstr ""
+
+#: nook/focus.js:298
+msgid "+  Add a task"
+msgstr ""
+
+#: nook/focus.js:300
+msgid "New task"
+msgstr ""
+
+#: nook/focus.js:332
+msgid "Nothing to do"
+msgstr ""
+
+#: nook/focus.js:340
+msgid "Mark as not done"
+msgstr ""
+
+#: nook/focus.js:340
+msgid "Mark as done"
+msgstr ""
+
+#: nook/focus.js:354
+msgid "Remove task"
+msgstr ""
+
+#: nook/music.js:46
+msgid "Shuffle"
+msgstr ""
+
+#: nook/music.js:51
+msgid "Open the player"
+msgstr ""
+
+#: nook/music.js:75
+msgid "Nothing playing"
+msgstr ""
+
+#: nook/music.js:76
+msgid "Start music in any player"
+msgstr ""
+
+#: nook/notifications.js:14
+msgid "now"
+msgstr ""
+
+#: nook/notifications.js:16
+#, javascript-format
+msgid "%dm"
+msgstr ""
+
+#: nook/notifications.js:17
+#, javascript-format
+msgid "%dh"
+msgstr ""
+
+#: nook/notifications.js:17
+#, javascript-format
+msgid "%dd"
+msgstr ""
+
+#: nook/notifications.js:31 nook/tray.js:35
+msgid "Clear"
+msgstr ""
+
+#: nook/notifications.js:96
+msgid "No notifications"
+msgstr ""
+
+#: nook/notifications.js:124
+msgid "Dismiss"
+msgstr ""
+
+#: nook/tray.js:34 prefs.js:37
+msgid "Files tray"
+msgstr ""
+
+#: nook/tray.js:86
+msgid "In Files, right-click › Scripts › Send to notch"
+msgstr ""
+
+#: nook/tray.js:105
+#, javascript-format
+msgid "Open %s"
+msgstr ""
+
+#: nook/tray.js:117
+msgid "Show in folder"
+msgstr ""
+
+#: nook/tray.js:118
+msgid "Copy file"
+msgstr ""
+
+#: nook/tray.js:119
+msgid "Remove from tray"
+msgstr ""
+
+#: prefs.js:11
+msgid "Top center"
+msgstr ""
+
+#: prefs.js:11
+msgid "Top left"
+msgstr ""
+
+#: prefs.js:11
+msgid "Top right"
+msgstr ""
+
+#: prefs.js:12
+msgid "Bottom center"
+msgstr ""
+
+#: prefs.js:12
+msgid "Bottom left"
+msgstr ""
+
+#: prefs.js:12
+msgid "Bottom right"
+msgstr ""
+
+#: prefs.js:13
+msgid "Top bar, left (after Activities)"
+msgstr ""
+
+#: prefs.js:13
+msgid "Top bar, left of clock"
+msgstr ""
+
+#: prefs.js:14
+msgid "Top bar, right of clock"
+msgstr ""
+
+#: prefs.js:14
+msgid "Top bar, right (before system menu)"
+msgstr ""
+
+#: prefs.js:15
+msgid "Top bar, around the clock (like the iPhone notch)"
+msgstr ""
+
+#: prefs.js:19
+msgid "Bars"
+msgstr ""
+
+#: prefs.js:19
+msgid "Spectrum"
+msgstr ""
+
+#: prefs.js:19
+msgid "Segments"
+msgstr ""
+
+#: prefs.js:20
+msgid "Solid"
+msgstr ""
+
+#: prefs.js:20
+msgid "Wave"
+msgstr ""
+
+#: prefs.js:20
+msgid "Ribbon"
+msgstr ""
+
+#: prefs.js:23
+msgid "Auto (round, rounded when expanded)"
+msgstr ""
+
+#: prefs.js:23
+msgid "Circle"
+msgstr ""
+
+#: prefs.js:23
+msgid "Rounded square"
+msgstr ""
+
+#: prefs.js:23
+msgid "Square"
+msgstr ""
+
+#: prefs.js:25
+msgid "None"
+msgstr ""
+
+#: prefs.js:25
+msgid "Subtle"
+msgstr ""
+
+#: prefs.js:25
+msgid "White"
+msgstr ""
+
+#: prefs.js:25
+msgid "Visualizer color"
+msgstr ""
+
+#: prefs.js:27
+msgid "Black"
+msgstr ""
+
+#: prefs.js:27
+msgid "Glass"
+msgstr ""
+
+#: prefs.js:29
+msgid "Hover"
+msgstr ""
+
+#: prefs.js:29
+msgid "Click"
+msgstr ""
+
+#: prefs.js:29
+msgid "Hover or click"
+msgstr ""
+
+#: prefs.js:31
+msgid "Full (tabs: music, calendar, focus…)"
+msgstr ""
+
+#: prefs.js:31
+msgid "Basic (music only, like before)"
+msgstr ""
+
+#: prefs.js:34
+msgid "Week events and the month"
+msgstr ""
+
+#: prefs.js:35
+msgid "Pomodoro timer and to-dos"
+msgstr ""
+
+#: prefs.js:36
+msgid "Clicking the clock opens them instead of the calendar menu"
+msgstr ""
+
+#: prefs.js:37
+msgid "Drop files on the notch to keep them for later"
+msgstr ""
+
+#: prefs.js:38
+msgid "Claude Code"
+msgstr ""
+
+#: prefs.js:38
+msgid "Approve or deny requests from the notch"
+msgstr ""
+
+#: prefs.js:42
+msgid "Volume and brightness"
+msgstr ""
+
+#: prefs.js:43
+msgid "Charger"
+msgstr ""
+
+#: prefs.js:44
+msgid "Screen recording"
+msgstr ""
+
+#: prefs.js:45
+msgid "Bluetooth devices"
+msgstr ""
+
+#: prefs.js:46
+msgid "Download and copy progress"
+msgstr ""
+
+#: prefs.js:54
+msgid "Position"
+msgstr ""
+
+#: prefs.js:57
+msgid "Location"
+msgstr ""
+
+#: prefs.js:64
+msgid "Distance from edge"
+msgstr ""
+
+#: prefs.js:65
+msgid "Pixels, not used in the top bar"
+msgstr ""
+
+#: prefs.js:71
+msgid "Width"
+msgstr ""
+
+#: prefs.js:72
+msgid "Minimum width in pixels, 0 fits the content, below 0 makes the resting island tighter"
+msgstr ""
+
+#: prefs.js:78
+msgid "Max text width"
+msgstr ""
+
+#: prefs.js:79
+msgid "Longer titles are cut with an ellipsis, lower makes the island narrower"
+msgstr ""
+
+#: prefs.js:87
+msgid "Open details on"
+msgstr ""
+
+#: prefs.js:88
+msgid "With click, a second click opens the player"
+msgstr ""
+
+#: prefs.js:95
+msgid "Style"
+msgstr ""
+
+#: prefs.js:96
+msgid "Glass is translucent; black looks like a real notch"
+msgstr ""
+
+#: prefs.js:108
+msgid "Cover art"
+msgstr ""
+
+#: prefs.js:110
+msgid "Size"
+msgstr ""
+
+#: prefs.js:111
+msgid "Resting island, in pixels. Above 32 the island gets taller than the top bar"
+msgstr ""
+
+#: prefs.js:117
+msgid "Expanded size"
+msgstr ""
+
+#: prefs.js:118
+msgid "Details view, in pixels"
+msgstr ""
+
+#: prefs.js:123 prefs.js:135
+msgid "Shape"
+msgstr ""
+
+#: prefs.js:124
+msgid "Frame"
+msgstr ""
+
+#: prefs.js:125
+msgid "Show when resting"
+msgstr ""
+
+#: prefs.js:125
+msgid "Turn off for a narrower island"
+msgstr ""
+
+#: prefs.js:128
+msgid "Spin like a vinyl"
+msgstr ""
+
+#: prefs.js:128
+msgid "Turns while playing, looks best with the circle shape"
+msgstr ""
+
+#: prefs.js:133
+msgid "Music visualizer"
+msgstr ""
+
+#: prefs.js:160
+msgid "Back to orange"
+msgstr ""
+
+#: prefs.js:165
+msgid "Color"
+msgstr ""
+
+#: prefs.js:171
+msgid "Notch"
+msgstr ""
+
+#: prefs.js:171
+msgid "With the location set to around the clock"
+msgstr ""
+
+#: prefs.js:172
+msgid "Mode"
+msgstr ""
+
+#: prefs.js:185
+msgid "Show in island"
+msgstr ""
+
+#: sources/battery.js:52
+#, javascript-format
+msgid "Fully charged · %d%%"
+msgstr ""
+
+#: sources/battery.js:54
+#, javascript-format
+msgid "Charging · %d%%"
+msgstr ""
+
+#: sources/battery.js:54
+#, javascript-format
+msgid "On battery · %d%%"
+msgstr ""
+
+#: sources/bluetooth.js:47
+#, javascript-format
+msgid "%s connected · %d%%"
+msgstr ""
+
+#: sources/bluetooth.js:48
+#, javascript-format
+msgid "%s connected"
+msgstr ""
+
+#: sources/bluetooth.js:49
+#, javascript-format
+msgid "%s disconnected"
+msgstr ""
+
+#: sources/progress.js:73
+#, javascript-format
+msgid "%d%%"
+msgstr ""
+
+#: sources/recording.js:49
+msgid "Stop screen recording"
+msgstr ""

@@ -33,6 +33,7 @@ class AgentsView extends St.BoxLayout {
         super._init({style_class: 'di-agents'});
         this.layout_manager.orientation = Clutter.Orientation.VERTICAL;
         this._island = island;
+        this._gettext = island._gettext ?? (s => s);
         this._requests = [];
         this._nextId = 1;
 
@@ -91,11 +92,12 @@ class AgentsView extends St.BoxLayout {
     }
 
     Notify(raw) {
+        const _ = this._gettext;
         let data = {};
         try {
             data = JSON.parse(raw);
         } catch {}
-        const message = String(data.message ?? 'Claude Code needs you').slice(0, 120);
+        const message = String(data.message ?? _('Claude Code needs you')).slice(0, 120);
         this._island.toast(BOT_ICON, `${project(data.cwd)} · ${message}`, {color: CLAUDE, duration: 4000});
     }
 
@@ -122,22 +124,24 @@ class AgentsView extends St.BoxLayout {
     // ---- UI
 
     _rebuild() {
+        const _ = this._gettext;
         this._list.destroy_all_children();
         const count = this._requests.length;
-        this._count.text = count ? `${count} waiting` : '';
+        this._count.text = count ? _('%d waiting', count) : '';
         this._island.setIndicator('claude', count ? {icon: BOT_ICON, text: String(count), color: CLAUDE, onClick: () => this._island._openNook('agents')} : null);
         if (!count) {
-            this._list.add_child(new St.Label({style_class: 'di-agents-empty', text: 'Nothing to approve. Requests from Claude Code show up here.'}));
+            this._list.add_child(new St.Label({style_class: 'di-agents-empty', text: _('Nothing to approve. Requests from Claude Code show up here.')}));
             return;
         }
         for (const request of this._requests.slice(0, MAX_CARDS))
             this._list.add_child(this._card(request));
         if (count > MAX_CARDS)
-            this._list.add_child(new St.Label({style_class: 'di-agents-more', text: `+${count - MAX_CARDS} more`}));
+            this._list.add_child(new St.Label({style_class: 'di-agents-more', text: _('+%d more', count - MAX_CARDS)}));
     }
 
     _card(request) {
-        const {tool_name: tool = 'Tool', tool_input: input, cwd} = request.data;
+        const _ = this._gettext;
+        const {tool_name: tool = _('Tool'), tool_input: input, cwd} = request.data;
         const card = new St.BoxLayout({style_class: 'di-agent-card'});
         const text = new St.BoxLayout({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         text.layout_manager.orientation = Clutter.Orientation.VERTICAL;
@@ -146,7 +150,7 @@ class AgentsView extends St.BoxLayout {
         detail.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
         text.add_child(detail);
         card.add_child(text);
-        for (const [label, decision] of [['Deny', 'deny'], ['Allow', 'allow']]) {
+        for (const [label, decision] of [[_('Deny'), 'deny'], [_('Allow'), 'allow']]) {
             const button = new St.Button({style_class: `di-agent-${decision}`, label, y_align: Clutter.ActorAlign.CENTER});
             button.connect('clicked', () => this._finish(request, decision));
             card.add_child(button);

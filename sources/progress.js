@@ -6,9 +6,10 @@ const MAX_ENTRIES = 16;
 
 // Shows download / file copy progress published through the Unity LauncherEntry API (the one docks use)
 export class ProgressSource {
-    constructor(island, settings) {
+    constructor(island, settings, gettext = s => s) {
         this._island = island;
         this._settings = settings;
+        this._gettext = gettext;
         this._progress = new Map();
         this._subscription = Gio.DBus.session.signal_subscribe(null, 'com.canonical.Unity.LauncherEntry', 'Update',
             null, null, Gio.DBusSignalFlags.NONE, (connection, sender, path, iface, signal, params) => {
@@ -36,6 +37,7 @@ export class ProgressSource {
         this._progress = null;
         this._island = null;
         this._settings = null;
+        this._gettext = null;
     }
 
     _clear(matches) {
@@ -64,10 +66,11 @@ export class ProgressSource {
             this._island.setIndicator(key, null);
             return;
         }
+        const _ = this._gettext;
         const app = Shell.AppSystem.get_default().lookup_app(appUri.replace('application://', ''));
         this._island.setIndicator(key, {
             icon: app?.get_icon() ?? 'folder-download-symbolic',
-            text: `${Math.round(state.value * 100)}%`,
+            text: _('%d%%', Math.round(state.value * 100)),
         });
     }
 }

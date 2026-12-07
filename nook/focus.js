@@ -8,7 +8,8 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const ORANGE = '#ff9f0a';
-const MODES = {focus: ['Focus', 'focus-minutes', 5, 90], break: ['Break', 'break-minutes', 1, 30]};
+const N_ = s => s;
+const MODES = {focus: [N_('Focus'), 'focus-minutes', 5, 90], break: [N_('Break'), 'break-minutes', 1, 30]};
 const MAX_TODOS = 5;
 
 const mmss = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -123,6 +124,7 @@ class FocusView extends St.BoxLayout {
         super._init({style_class: 'di-focus'});
         this._island = island;
         this._settings = settings;
+        this._gettext = island._gettext ?? (s => s);
         this._mode = 'focus';
         this._remaining = this._minutes() * 60;
         this._endAt = 0;
@@ -145,6 +147,7 @@ class FocusView extends St.BoxLayout {
     // ---- timer
 
     _buildTimer() {
+        const _ = this._gettext;
         const box = new St.BoxLayout({style_class: 'di-timer', y_align: Clutter.ActorAlign.CENTER});
         box.layout_manager.orientation = Clutter.Orientation.VERTICAL;
 
@@ -154,7 +157,7 @@ class FocusView extends St.BoxLayout {
         const modes = new St.BoxLayout({style_class: 'di-timer-modes', x_align: Clutter.ActorAlign.CENTER});
         this._modeButtons = {};
         for (const [key, [title]] of Object.entries(MODES)) {
-            const button = new St.Button({style_class: 'di-timer-mode', label: title});
+            const button = new St.Button({style_class: 'di-timer-mode', label: _(title)});
             button.connect('clicked', () => this._setMode(key));
             modes.add_child(button);
             this._modeButtons[key] = button;
@@ -165,17 +168,17 @@ class FocusView extends St.BoxLayout {
         box.add_child(this._setup);
 
         const row = new St.BoxLayout({style_class: 'di-timer-row', x_align: Clutter.ActorAlign.CENTER});
-        this._startButton = new St.Button({style_class: 'di-timer-start', label: 'Start Timer', y_align: Clutter.ActorAlign.CENTER});
+        this._startButton = new St.Button({style_class: 'di-timer-start', label: _('Start Timer'), y_align: Clutter.ActorAlign.CENTER});
         this._startButton.connect('clicked', () => this._start());
         // shortcut: the sound choice lives only until the shell restarts, add a setting if people ask for it
         this._sound = true;
         this._soundButton = iconButton('audio-volume-high-symbolic', 'di-timer-round di-timer-sound', () => {
             this._sound = !this._sound;
             this._syncTimer();
-        }, 'Sound when the timer ends');
+        }, _('Sound when the timer ends'));
         this._pauseButton = iconButton('media-playback-pause-symbolic', 'di-timer-round di-timer-pause',
-            () => this._tickId ? this._pause() : this._start(), 'Pause');
-        this._stopButton = iconButton('window-close-symbolic', 'di-timer-round', () => this._reset(), 'Stop');
+            () => this._tickId ? this._pause() : this._start(), _('Pause'));
+        this._stopButton = iconButton('window-close-symbolic', 'di-timer-round', () => this._reset(), _('Stop'));
         for (const button of [this._startButton, this._soundButton, this._pauseButton, this._stopButton])
             row.add_child(button);
         for (const button of [this._soundButton, this._pauseButton, this._stopButton])
@@ -244,17 +247,19 @@ class FocusView extends St.BoxLayout {
         }
         if (left > 0)
             return GLib.SOURCE_CONTINUE;
+        const _ = this._gettext;
         this._tickId = 0;
         const finished = this._mode;
         this._setMode(finished === 'focus' ? 'break' : 'focus');
         if (this._sound)
-            global.display.get_sound_player().play_from_theme('complete', 'Timer finished', null);
-        this._island.toast('alarm-symbolic', finished === 'focus' ? 'Focus done · time for a break' : 'Break over · back to focus',
+            global.display.get_sound_player().play_from_theme('complete', _('Timer finished'), null);
+        this._island.toast('alarm-symbolic', finished === 'focus' ? _('Focus done · time for a break') : _('Break over · back to focus'),
             {color: ORANGE, duration: 4000});
         return GLib.SOURCE_REMOVE;
     }
 
     _syncTimer() {
+        const _ = this._gettext;
         const running = !!this._tickId;
         const full = this._minutes() * 60;
         const active = running || this._remaining < full;
@@ -262,11 +267,11 @@ class FocusView extends St.BoxLayout {
         this._setup.visible = this._startButton.visible = this._soundButton.visible = !active;
         this._pauseButton.visible = this._stopButton.visible = this._modeLabel.visible = active;
         this._pauseButton.child.icon_name = running ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
-        this._pauseButton.accessible_name = running ? 'Pause' : 'Resume';
+        this._pauseButton.accessible_name = running ? _('Pause') : _('Resume');
         this._soundButton.child.icon_name = this._sound ? 'audio-volume-high-symbolic' : 'audio-volume-muted-symbolic';
         setChecked(this._soundButton, this._sound);
         setChecked(this._time, active);
-        this._modeLabel.text = MODES[this._mode][0];
+        this._modeLabel.text = _(MODES[this._mode][0]);
         this._ruler.setValue(this._minutes());
         for (const [key, button] of Object.entries(this._modeButtons))
             setChecked(button, key === this._mode);
@@ -278,10 +283,11 @@ class FocusView extends St.BoxLayout {
     // ---- to-dos, stored as "0|text" / "1|text" (done) in the todos setting
 
     _buildTodos() {
+        const _ = this._gettext;
         const box = new St.BoxLayout({style_class: 'di-todos', x_expand: true});
         box.layout_manager.orientation = Clutter.Orientation.VERTICAL;
         const header = new St.BoxLayout({style_class: 'di-todos-header'});
-        header.add_child(new St.Label({text: 'To-dos', x_expand: true, style_class: 'di-todos-title'}));
+        header.add_child(new St.Label({text: _('To-dos'), x_expand: true, style_class: 'di-todos-title'}));
         this._count = new St.Label({style_class: 'di-todos-count'});
         header.add_child(this._count);
         box.add_child(header);
@@ -289,9 +295,9 @@ class FocusView extends St.BoxLayout {
         this._list.layout_manager.orientation = Clutter.Orientation.VERTICAL;
         box.add_child(this._list);
 
-        this._addButton = new St.Button({style_class: 'di-todos-add', label: '+  Add a task', x_align: Clutter.ActorAlign.START});
+        this._addButton = new St.Button({style_class: 'di-todos-add', label: _('+  Add a task'), x_align: Clutter.ActorAlign.START});
         this._addButton.connect('clicked', () => this._startEdit());
-        this._entry = new St.Entry({style_class: 'di-todos-entry', hint_text: 'New task', visible: false, can_focus: true});
+        this._entry = new St.Entry({style_class: 'di-todos-entry', hint_text: _('New task'), visible: false, can_focus: true});
         this._entry.clutter_text.connect('activate', () => this._endEdit(true));
         this._entry.clutter_text.connect('key-press-event', (actor, event) => {
             if (event.get_key_symbol() !== Clutter.KEY_Escape)
@@ -321,15 +327,17 @@ class FocusView extends St.BoxLayout {
         const order = todos.map((todo, index) => ({...todo, index})).sort((a, b) => a.done - b.done).slice(0, MAX_TODOS);
         for (const todo of order)
             this._list.add_child(this._row(todo));
+        const _ = this._gettext;
         if (!todos.length)
-            this._list.add_child(new St.Label({style_class: 'di-todos-empty', text: 'Nothing to do'}));
+            this._list.add_child(new St.Label({style_class: 'di-todos-empty', text: _('Nothing to do')}));
     }
 
     _row({done, text, index}) {
+        const _ = this._gettext;
         const row = new St.BoxLayout({style_class: 'di-todo', track_hover: true, reactive: true});
         const check = new St.Button({
             style_class: done ? 'di-todo-check di-todo-done' : 'di-todo-check',
-            accessible_name: done ? 'Mark as not done' : 'Mark as done',
+            accessible_name: done ? _('Mark as not done') : _('Mark as done'),
             child: new St.Icon({icon_name: 'object-select-symbolic', opacity: done ? 255 : 0}),
         });
         check.connect('clicked', () => {
@@ -343,7 +351,7 @@ class FocusView extends St.BoxLayout {
             const todos = this._todos();
             todos.splice(index, 1);
             this._saveTodos(todos);
-        }, 'Remove task');
+        }, _('Remove task'));
         remove.opacity = 0;
         row.connect('notify::hover', () => (remove.opacity = row.hover ? 255 : 0));
         row.add_child(check);

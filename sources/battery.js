@@ -6,9 +6,10 @@ const PLUGGED = [1, 4, 5];
 
 // Shows charger plugged / unplugged / fully charged
 export class BatterySource {
-    constructor(island, settings) {
+    constructor(island, settings, gettext = s => s) {
         this._island = island;
         this._settings = settings;
+        this._gettext = gettext;
         this._proxy = null;
         this._cancellable = new Gio.Cancellable();
         Gio.DBusProxy.new_for_bus(Gio.BusType.SYSTEM, Gio.DBusProxyFlags.NONE, null, 'org.freedesktop.UPower',
@@ -33,6 +34,7 @@ export class BatterySource {
         this._proxy = null;
         this._island = null;
         this._settings = null;
+        this._gettext = null;
     }
 
     _onChanged() {
@@ -44,10 +46,11 @@ export class BatterySource {
         // Desktops report no battery (state 0)
         if (state === previous || !state || !this._settings.get_boolean('show-battery'))
             return;
+        const _ = this._gettext;
         const plugged = PLUGGED.includes(state);
         if (state === 4 && previous === 1)
-            this._island.toast(icon, `Fully charged · ${percent}%`, {color: GREEN});
+            this._island.toast(icon, _('Fully charged · %d%%', percent), {color: GREEN});
         else if (plugged !== PLUGGED.includes(previous))
-            this._island.toast(icon, `${plugged ? 'Charging' : 'On battery'} · ${percent}%`, {color: plugged ? GREEN : null, level: percent / 100});
+            this._island.toast(icon, plugged ? _('Charging · %d%%', percent) : _('On battery · %d%%', percent), {color: plugged ? GREEN : null, level: percent / 100});
     }
 }

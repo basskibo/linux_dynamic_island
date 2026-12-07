@@ -5,9 +5,10 @@ const BLUE = '#0a84ff';
 
 // Shows Bluetooth devices connecting and disconnecting
 export class BluetoothSource {
-    constructor(island, settings) {
+    constructor(island, settings, gettext = s => s) {
         this._island = island;
         this._settings = settings;
+        this._gettext = gettext;
         this._client = new GnomeBluetooth.Client();
         this._store = this._client.get_devices();
         this._devices = [];
@@ -23,6 +24,7 @@ export class BluetoothSource {
         this._client = null;
         this._island = null;
         this._settings = null;
+        this._gettext = null;
     }
 
     _bindDevices() {
@@ -38,9 +40,15 @@ export class BluetoothSource {
     _onConnectedChanged(device) {
         if (!this._settings.get_boolean('show-bluetooth'))
             return;
-        const battery = device.connected && device.battery_percentage > 0 ? ` · ${Math.round(device.battery_percentage)}%` : '';
+        const _ = this._gettext;
+        const hasBattery = device.connected && device.battery_percentage > 0;
+        const text = device.connected
+            ? hasBattery
+                ? _('%s connected · %d%%', device.alias, Math.round(device.battery_percentage))
+                : _('%s connected', device.alias)
+            : _('%s disconnected', device.alias);
         // Device-specific icon (headphones, mouse...) when the theme has one
         const icon = Gio.ThemedIcon.new_from_names([`${device.icon}-symbolic`, 'bluetooth-active-symbolic']);
-        this._island.toast(icon, `${device.alias} ${device.connected ? 'connected' : 'disconnected'}${battery}`, {color: BLUE});
+        this._island.toast(icon, text, {color: BLUE});
     }
 }

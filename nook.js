@@ -29,14 +29,15 @@ class Nook extends St.BoxLayout {
         this._tabs = new St.BoxLayout({style_class: 'di-nook-tabs', x_align: Clutter.ActorAlign.CENTER});
         this.add_child(this._tabs);
 
+        const _ = island._gettext ?? (s => s);
         this.music = new MusicView(island);
-        this.calendar = new CalendarView();
+        this.calendar = new CalendarView(_);
         this.focus = new FocusView(island, island._settings);
-        this.alerts = new NotificationsView();
+        this.alerts = new NotificationsView(_);
         this.tray = new TrayView(island._settings, () => island._nookHas('tray'), count => {
             if (!openView('tray'))
-                island.toast('folder-download-symbolic', count === 1 ? 'Added to the tray' : `${count} files added to the tray`);
-        });
+                island.toast('folder-download-symbolic', count === 1 ? _('Added to the tray') : _('%d files added to the tray', count));
+        }, _);
         this.drop = new DropHelper(island, openView);
         this.agents = new AgentsView(island);
         // Claude Code hooks and the Nautilus script reach the views through this name
@@ -47,12 +48,12 @@ class Nook extends St.BoxLayout {
         });
         this._views = new Map();
         for (const [key, label, iconName, view] of [
-            ['music', 'Music', 'media-playback-start-symbolic', this.music],
-            ['calendar', 'Calendar', 'x-office-calendar-symbolic', this.calendar],
-            ['focus', 'Focus', 'alarm-symbolic', this.focus],
-            ['alerts', 'Notifications', 'preferences-system-notifications-symbolic', this.alerts],
-            ['tray', 'Tray', 'folder-download-symbolic', this.tray],
-            ['agents', 'Claude', BOT_ICON, this.agents],
+            ['music', _('Music'), 'media-playback-start-symbolic', this.music],
+            ['calendar', _('Calendar'), 'x-office-calendar-symbolic', this.calendar],
+            ['focus', _('Focus'), 'alarm-symbolic', this.focus],
+            ['alerts', _('Notifications'), 'preferences-system-notifications-symbolic', this.alerts],
+            ['tray', _('Tray'), 'folder-download-symbolic', this.tray],
+            ['agents', _('Claude'), BOT_ICON, this.agents],
         ]) {
             view.visible = false;
             this._stack.add_child(view);

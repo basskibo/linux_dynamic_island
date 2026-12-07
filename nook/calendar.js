@@ -19,8 +19,9 @@ const label = (styleClass, text) => new St.Label({style_class: styleClass, text}
 // Events come from the shell's calendar server (GNOME Calendar, Evolution, Online Accounts).
 export const CalendarView = GObject.registerClass(
 class CalendarView extends St.BoxLayout {
-    _init() {
+    _init(gettext = s => s) {
         super._init({style_class: 'di-calendar'});
+        this._gettext = gettext;
         this._agenda = new St.BoxLayout({style_class: 'di-agenda'});
         this._agenda.layout_manager.orientation = Clutter.Orientation.VERTICAL;
         this._month = new St.BoxLayout({style_class: 'di-month'});
@@ -51,13 +52,14 @@ class CalendarView extends St.BoxLayout {
     }
 
     _buildAgenda() {
+        const _ = this._gettext;
         this._agenda.destroy_all_children();
         const now = new Date();
         const today = startOfDay(now);
         const header = new St.BoxLayout({style_class: 'di-agenda-header'});
         header.add_child(label('di-agenda-weekday', now.toLocaleDateString([], {weekday: 'short'}).toUpperCase()));
         header.add_child(label('di-agenda-day', String(now.getDate())));
-        header.add_child(label('di-agenda-week', `W${GLib.DateTime.new_now_local().get_week_of_year()}`));
+        header.add_child(label('di-agenda-week', _('W%d', GLib.DateTime.new_now_local().get_week_of_year())));
         this._agenda.add_child(header);
 
         let shown = 0;
@@ -75,10 +77,11 @@ class CalendarView extends St.BoxLayout {
             }
         }
         if (!shown)
-            this._agenda.add_child(label('di-agenda-empty', 'No events this week'));
+            this._agenda.add_child(label('di-agenda-empty', _('No events this week')));
     }
 
     _card(event) {
+        const _ = this._gettext;
         const card = new St.BoxLayout({style_class: 'di-event'});
         card.add_child(new St.Widget({style_class: 'di-event-bar'}));
         const text = new St.BoxLayout({x_expand: true});
@@ -87,7 +90,7 @@ class CalendarView extends St.BoxLayout {
         summary.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         text.add_child(summary);
         const allDay = event.end - event.date >= DAY_MS && event.date.getHours() === 0 && event.date.getMinutes() === 0;
-        text.add_child(label('di-event-time', allDay ? 'All day' : `${time(event.date)} – ${time(event.end)}`));
+        text.add_child(label('di-event-time', allDay ? _('All day') : `${time(event.date)} – ${time(event.end)}`));
         card.add_child(text);
         return card;
     }

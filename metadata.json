@@ -11,6 +11,7 @@
     "51"
   ],
   "settings-schema": "org.gnome.shell.extensions.dynamic-island",
+  "gettext-domain": "dynamic-island@bjagetic",
   "version-name": "3.7",
   "url": "https://github.com/basskibo/linux_dynamic_island"
 }
