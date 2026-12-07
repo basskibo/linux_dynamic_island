@@ -11,6 +11,10 @@ export class BluetoothSource {
         this._client = new GnomeBluetooth.Client();
         this._store = this._client.get_devices();
         this._devices = [];
+        this._client.connectObject(
+            'notify::default-adapter-powered', () => this._pushStatus(),
+            'notify::default-adapter', () => this._pushStatus(),
+            this);
         this._store.connectObject('items-changed', () => this._bindDevices(), this);
         this._bindDevices();
     }
@@ -20,6 +24,7 @@ export class BluetoothSource {
         this._devices = null;
         this._store.disconnectObject(this);
         this._store = null;
+        this._client.disconnectObject(this);
         this._client = null;
         this._island = null;
         this._settings = null;
@@ -30,9 +35,35 @@ export class BluetoothSource {
         this._devices = [];
         for (let i = 0; i < this._store.get_n_items(); i++) {
             const device = this._store.get_item(i);
-            device.connectObject('notify::connected', () => this._onConnectedChanged(device), this);
+            device.connectObject(
+                'notify::connected', () => {
+                    this._onConnectedChanged(device);
+                    this._pushStatus();
+                },
+                'notify::battery-percentage', () => this._pushStatus(),
+                'notify::alias', () => this._pushStatus(),
+                this);
             this._devices.push(device);
         }
+        this._pushStatus();
+    }
+
+    _pushStatus() {
+        if (!this._client || !this._store || !this._island)
+            return;
+        const powered = !!this._client.default_adapter_powered;
+        const connected = [];
+        for (let i = 0; i < this._store.get_n_items(); i++) {
+            const device = this._store.get_item(i);
+            if (device.connected) {
+                connected.push({
+                    alias: device.alias || device.name || '',
+                    icon: `${device.icon}-symbolic`,
+                    battery: device.battery_percentage > 0 ? Math.round(device.battery_percentage) : null,
+                });
+            }
+        }
+        this._island.setBluetoothStatus({powered, connected});
     }
 
     _onConnectedChanged(device) {

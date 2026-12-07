@@ -4,6 +4,19 @@ import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+const IDLE_CONTENTS = [
+    ['empty', 'Empty pill'],
+    ['clock', 'Clock (HH:MM)'],
+    ['icon', 'Minimal icon'],
+];
+
+const IDLE_PANEL_ITEMS = [
+    ['idle-expand-clock', 'Clock and date'],
+    ['idle-expand-icon', 'Minimal icon'],
+    ['idle-expand-battery', 'Battery status', 'Automatically hidden on desktops without a battery'],
+    ['idle-expand-bluetooth', 'Bluetooth summary'],
+];
+
 const POSITIONS = [
     ['top-center', 'Top center'], ['top-left', 'Top left'], ['top-right', 'Top right'],
     ['bottom-center', 'Bottom center'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right'],
@@ -177,6 +190,27 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
             notch.add(row);
         }
         page.add(notch);
+
+        const idle = new Adw.PreferencesGroup({
+            title: 'Idle pill',
+            description: 'Keep a compact pill visible when nothing is active (outside full notch mode)',
+        });
+        const alwaysVisible = new Adw.SwitchRow({
+            title: 'Always visible',
+            subtitle: 'Keep the island on screen as a compact pill even when idle',
+        });
+        settings.bind('always-visible', alwaysVisible, 'active', Gio.SettingsBindFlags.DEFAULT);
+        idle.add(alwaysVisible);
+        const idleContent = this._choiceRow(settings, 'idle-content', 'Idle content', IDLE_CONTENTS);
+        settings.bind('always-visible', idleContent, 'sensitive', Gio.SettingsBindFlags.GET);
+        idle.add(idleContent);
+        for (const [key, title, subtitle] of IDLE_PANEL_ITEMS) {
+            const row = new Adw.SwitchRow(subtitle ? {title, subtitle} : {title});
+            settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+            settings.bind('always-visible', row, 'sensitive', Gio.SettingsBindFlags.GET);
+            idle.add(row);
+        }
+        page.add(idle);
 
         const features = new Adw.PreferencesGroup({title: 'Show in island'});
         for (const [key, title] of FEATURES) {

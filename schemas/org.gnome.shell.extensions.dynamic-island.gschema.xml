@@ -1,6 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
   <schema id="org.gnome.shell.extensions.dynamic-island" path="/org/gnome/shell/extensions/dynamic-island/">
+    <key name="always-visible" type="b">
+      <default>false</default>
+      <summary>Keep the island visible as a compact pill when nothing is active</summary>
+    </key>
+    <key name="idle-content" type="s">
+      <choices>
+        <choice value="empty"/><choice value="clock"/><choice value="icon"/>
+      </choices>
+      <default>'empty'</default>
+      <summary>Content shown inside the island when idle and always visible</summary>
+    </key>
+    <key name="idle-expand-clock" type="b">
+      <default>true</default>
+      <summary>Show large clock and full date when the idle island is expanded</summary>
+    </key>
+    <key name="idle-expand-icon" type="b">
+      <default>true</default>
+      <summary>Show enlarged minimal icon when the idle island is expanded</summary>
+    </key>
+    <key name="idle-expand-battery" type="b">
+      <default>true</default>
+      <summary>Show live battery status when the idle island is expanded (auto-hidden on desktops)</summary>
+    </key>
+    <key name="idle-expand-bluetooth" type="b">
+      <default>true</default>
+      <summary>Show live Bluetooth status when the idle island is expanded</summary>
+    </key>
     <key name="position" type="s">
       <choices>
         <choice value="top-center"/><choice value="top-left"/><choice value="top-right"/>

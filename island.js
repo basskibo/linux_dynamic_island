@@ -41,6 +41,7 @@ function buildLayouts(settings) {
         // Slimmer resting island so it fits inside the top bar, a bigger cover eats into the padding first
         panelCompact: {...compact, padding: [panelPad, Math.max(0, 12 - tighten), panelPad, 3]},
         expanded: {radius: 30, padding: [12, 16, 12, 12], spacing: SPACING, artSize: big, artRadius: radius(big, ART_RADIUS.rounded), expanded: true},
+        idleExpanded: {radius: 26, padding: [14, 22, 14, 22], spacing: SPACING, artSize: small, artRadius: radius(small, ART_RADIUS.circle), expanded: true},
     };
 }
 
@@ -138,6 +139,9 @@ class Island extends St.BoxLayout {
         this._toastActive = false;
         this._toastId = 0;
         this._hoverId = 0;
+        this._idleClockId = 0;
+        this._batteryStatus = null;
+        this._bluetoothStatus = {powered: false, connected: []};
         this._timeline = null;
         this._layouts = buildLayouts(settings);
         this._layout = this._layouts.compact;
@@ -217,6 +221,11 @@ class Island extends St.BoxLayout {
         this._toastBox.add_child(this._toastLabel);
         this.add_child(this._toastBox);
 
+        this._buildIdleActors();
+        this.add_child(this._idleCompact);
+        this.add_child(this._idleExpanded);
+        this._renderIdleStatus();
+
         // In the top bar notch the expanded island is the nook: views with tabs
         this._nook = new Nook(this, key => this._morph(() => this._nook.show(key)), key => this._openNook(key));
         this.add_child(this._nook);
@@ -242,6 +251,12 @@ class Island extends St.BoxLayout {
         Main.layoutManager.connectObject('monitors-changed', () => this._reposition(), this);
         global.display.connectObject('in-fullscreen-changed', () => this._refresh(), this);
         settings.connectObject(
+            'changed::always-visible', () => this._refresh(),
+            'changed::idle-content', () => this._refresh(),
+            'changed::idle-expand-clock', () => this._refresh(),
+            'changed::idle-expand-icon', () => this._refresh(),
+            'changed::idle-expand-battery', () => this._refresh(),
+            'changed::idle-expand-bluetooth', () => this._refresh(),
             'changed::position', () => this._place(),
             'changed::eq-style', () => this._setEqStyle(),
             'changed::width', () => this._updateLayouts(),
@@ -273,6 +288,8 @@ class Island extends St.BoxLayout {
             GLib.source_remove(this._toastId);
         if (this._hoverId)
             GLib.source_remove(this._hoverId);
+        if (this._idleClockId)
+            GLib.source_remove(this._idleClockId);
         this._timeline?.stop();
         this._artCancellable.cancel();
         Main.layoutManager.disconnectObject(this);
@@ -327,12 +344,19 @@ class Island extends St.BoxLayout {
         return true;
     }
 
+    _isIdle() {
+        return !this._hasMusic && !this._toastActive && !this._indicators.size &&
+            !this._hasNook() && this._settings.get_boolean('always-visible');
+    }
+
     _isNotch() {
         return !!this._slot && this._position === 'panel-notch' && !!Main.panel.statusArea.dateMenu;
     }
 
     _expandedGeometry() {
-        const expanded = this._layouts.expanded;
+        const expanded = (this._hasMusic || this._nookOpen) && !this._toastActive
+            ? this._layouts.expanded
+            : this._layouts.idleExpanded;
         // In notch mode the clock sits in the top of the expanded island
         if (!this._isNotch())
             return expanded;
@@ -348,7 +372,13 @@ class Island extends St.BoxLayout {
     }
 
     _compact() {
-        return this._slot ? this._layouts.panelCompact : this._layouts.compact;
+        const base = this._slot ? this._layouts.panelCompact : this._layouts.compact;
+        if (this._isIdle()) {
+            const pad = base.padding;
+            const side = Math.max(6, pad[1]);
+            return {...base, padding: [pad[0], side, pad[2], side]};
+        }
+        return base;
     }
 
     _updateLayouts() {
@@ -454,17 +484,23 @@ class Island extends St.BoxLayout {
     vfunc_button_release_event(event) {
         if (event.get_button() !== Clutter.BUTTON_PRIMARY)
             return Clutter.EVENT_PROPAGATE;
-        // In the notch clicks open the nook; inside it only its buttons react
-        if (this._isNotch()) {
+        // In the full notch clicks open the nook; inside it only its buttons react
+        if (this._hasNook()) {
             this._setExpanded(true);
             return Clutter.EVENT_STOP;
         }
-        // First click opens the details, the next one opens the player
-        if (!this._expanded && this._hasMusic && this._settings.get_string('expand-on') !== 'hover') {
+        const canExpand = this._hasMusic || this._isIdle();
+        // First click opens the details; for music the next one opens the player, for idle it toggles closed
+        if (!this._expanded && canExpand && this._settings.get_string('expand-on') !== 'hover') {
             this._setExpanded(true);
             return Clutter.EVENT_STOP;
         }
-        this._player?.raise();
+        if (this._expanded && this._isIdle()) {
+            this._setExpanded(false);
+            return Clutter.EVENT_STOP;
+        }
+        if (this._hasMusic && !this._toastActive)
+            this._player?.raise();
         return Clutter.EVENT_STOP;
     }
 
@@ -575,14 +611,50 @@ class Island extends St.BoxLayout {
             this._refresh();
     }
 
+    setBatteryStatus(status) {
+        const hadBattery = !!this._batteryStatus;
+        this._batteryStatus = status;
+        this._renderIdleStatus();
+        if (this._expanded && this._isIdle()) {
+            if (hadBattery !== !!status)
+                this._refresh();
+            else
+                this._reposition();
+        }
+    }
+
+    setBluetoothStatus(status) {
+        this._bluetoothStatus = status ?? {powered: false, connected: []};
+        this._renderIdleStatus();
+        if (this._expanded && this._isIdle())
+            this._reposition();
+    }
+
     // Shows/hides each part for the current state, springing the island to its new size
     _refresh() {
         const hasIndicators = this._indicators.size > 0;
+        const idle = this._isIdle();
+        const idleMode = this._settings.get_string('idle-content');
+        const showIdleClock = this._settings.get_boolean('idle-expand-clock');
+        const showIdleIcon = this._settings.get_boolean('idle-expand-icon');
+        const showIdleBat = this._settings.get_boolean('idle-expand-battery') && !!this._batteryStatus;
+        const showIdleBt = this._settings.get_boolean('idle-expand-bluetooth');
+        const showIdleStatus = showIdleBat || showIdleBt;
+        const hasIdlePanelContent = showIdleClock || showIdleIcon || showIdleStatus;
+        // Floating island steps aside for fullscreen video (in the top bar it hides with the panel); toasts still
+        // show because they replace the shell's OSD. Not trackFullscreen: it would force a hidden island visible.
+        const fullscreen = !this._slot && Main.layoutManager.primaryMonitor?.inFullscreen;
+        // The notch stays as a black pill around the clock, ready to open
+        const willShow = this._toastActive || (!fullscreen && (this._hasMusic || hasIndicators || this._hasNook() || idle));
+
         this._morph(() => {
             const nook = this._nookOpen;
             const music = this._hasMusic && !this._toastActive && !nook;
             const expanded = music && this._expanded;
-            const notch = this._isNotch() && !expanded && !nook;
+            const expandedIdle = idle && this._expanded;
+            const notch = this._isNotch() && !expanded && !expandedIdle && !nook;
+            const showIdleCompact = idle && !expandedIdle && !notch;
+
             this._art.visible = music && (expanded || this._settings.get_boolean('art-compact'));
             this._text.visible = music && !notch;
             this._media.visible = music && !notch;
@@ -594,12 +666,28 @@ class Island extends St.BoxLayout {
             this._eq.visible = music && !expanded;
             this._indicatorBox.visible = !this._toastActive && !nook && hasIndicators;
             this._toastBox.visible = this._toastActive;
+
+            this._idleCompact.visible = showIdleCompact;
+            this._idleClock.visible = showIdleCompact && idleMode === 'clock';
+            this._idleIcon.visible = showIdleCompact && idleMode === 'icon';
+
+            this._idleExpanded.visible = expandedIdle;
+            this._idleExpandedText.visible = expandedIdle && showIdleClock;
+            this._idleExpandedIconWrap.visible = expandedIdle && showIdleIcon;
+            this._idleStatusBox.visible = expandedIdle && showIdleStatus;
+            this._idleBatRow.visible = expandedIdle && showIdleBat;
+            this._idleBtRow.visible = expandedIdle && showIdleBt;
+            this._idleExpandedEmpty.visible = expandedIdle && !hasIdlePanelContent;
+
+            const multiColumn = showIdleClock && (showIdleIcon || showIdleStatus);
+            const textAlign = multiColumn ? Clutter.ActorAlign.START : Clutter.ActorAlign.CENTER;
+            this._idleExpandedClock.x_align = textAlign;
+            this._idleExpandedDate.x_align = textAlign;
+
+            // Populate clock/date before _morph measures target width/height so the first expand never clips
+            this._syncIdleClock(willShow);
         });
-        // Floating island steps aside for fullscreen video (in the top bar it hides with the panel); toasts still
-        // show because they replace the shell's OSD. Not trackFullscreen: it would force a hidden island visible.
-        const fullscreen = !this._slot && Main.layoutManager.primaryMonitor?.inFullscreen;
-        // The notch stays as a black pill around the clock, ready to open
-        this._setShown(this._toastActive || (!fullscreen && (this._hasMusic || hasIndicators || this._hasNook())));
+        this._setShown(willShow);
         this._fitSlot();
     }
 
@@ -654,13 +742,19 @@ class Island extends St.BoxLayout {
         else if (!expanded)
             this._nook.closed();
         this._refresh();
-        if (this._toastActive || (!this._hasMusic && !this._hasNook()))
+        if (this._toastActive || (!this._hasMusic && !this._hasNook() && !this._isIdle()))
             return;
         // Newly revealed content fades in once the island has started growing
-        const nook = this._hasNook() ? [this._nook] : [this._source, this._artist, this._controls];
-        for (const actor of expanded ? nook : [this._eq]) {
-            actor.opacity = 0;
-            actor.ease({opacity: 255, duration: 250, delay: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        const targets = this._hasNook()
+            ? (expanded ? [this._nook] : [this._eq])
+            : this._hasMusic
+                ? (expanded ? [this._source, this._artist, this._controls] : [this._eq])
+                : (expanded ? [this._idleExpanded] : [this._idleCompact]);
+        for (const actor of targets) {
+            if (actor.visible) {
+                actor.opacity = 0;
+                actor.ease({opacity: 255, duration: 250, delay: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            }
         }
     }
 
@@ -675,7 +769,8 @@ class Island extends St.BoxLayout {
 
         this.set_size(-1, -1);
         change();
-        this._layout = (this._nookOpen || (this._expanded && this._hasMusic && !this._toastActive)) ? this._expandedGeometry() : this._compact();
+        const canExpand = this._nookOpen || ((this._hasMusic || this._isIdle()) && this._expanded && !this._toastActive);
+        this._layout = canExpand ? this._expandedGeometry() : this._compact();
         const to = this._layout;
         this._applyGeometry(to);
         const [, toWidth] = this.get_preferred_width(-1);
@@ -724,10 +819,165 @@ class Island extends St.BoxLayout {
             ` spacing: ${px(geometry.spacing)};` + (minWidth > 0 ? ` min-width: ${minWidth}px;` : '');
         const artSize = Math.round(geometry.artSize);
         this._art.set_size(artSize, artSize);
+        this._notch.height = artSize;
+        const idleWidth = Math.max(this._slot ? 84 : 112, this._settings.get_int('width'));
+        this._idleCompact.set_size(Math.max(20, idleWidth - Math.round(geometry.padding[1] + geometry.padding[3])), artSize);
         const border = ART_BORDER[this._settings.get_string('art-border')]?.(this._settings);
         this._art.style = `${this._artBackground} border-radius: ${px(geometry.artRadius)};` + (border ? ` border: ${border};` : '');
         if (width !== undefined)
             this.set_size(Math.round(width), Math.round(height));
+    }
+
+    _buildIdleActors() {
+        const defaultIcon = new Gio.ThemedIcon({name: 'audio-x-generic-symbolic'});
+        this._idleCompact = new St.Widget({
+            visible: false,
+            y_align: Clutter.ActorAlign.CENTER,
+            layout_manager: new Clutter.BinLayout(),
+        });
+        this._idleClock = new St.Label({
+            style_class: 'di-idle-clock',
+            visible: false,
+            x_expand: true,
+            y_expand: true,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._idleIcon = new St.Icon({
+            style_class: 'di-idle-icon',
+            gicon: defaultIcon,
+            visible: false,
+            x_expand: true,
+            y_expand: true,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._idleCompact.add_child(this._idleClock);
+        this._idleCompact.add_child(this._idleIcon);
+
+        this._idleExpanded = new St.BoxLayout({
+            style_class: 'di-idle-expanded',
+            visible: false,
+            x_expand: true,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+
+        this._idleExpandedText = new St.BoxLayout({
+            style_class: 'di-idle-expanded-text',
+            visible: false,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._idleExpandedText.layout_manager.orientation = Clutter.Orientation.VERTICAL;
+        this._idleExpandedClock = new St.Label({style_class: 'di-idle-expanded-clock', x_align: Clutter.ActorAlign.START});
+        this._idleExpandedDate = new St.Label({style_class: 'di-idle-expanded-date', x_align: Clutter.ActorAlign.START});
+        this._idleExpandedText.add_child(this._idleExpandedClock);
+        this._idleExpandedText.add_child(this._idleExpandedDate);
+
+        this._idleExpandedIcon = new St.Icon({
+            style_class: 'di-idle-expanded-icon',
+            gicon: defaultIcon,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._idleExpandedIconWrap = new St.Bin({
+            style_class: 'di-idle-expanded-icon-wrap',
+            visible: false,
+            y_align: Clutter.ActorAlign.CENTER,
+            child: this._idleExpandedIcon,
+        });
+
+        this._idleStatusBox = new St.BoxLayout({
+            style_class: 'di-idle-status',
+            visible: false,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._idleStatusBox.layout_manager.orientation = Clutter.Orientation.VERTICAL;
+
+        const makeStatusRow = () => {
+            const row = new St.BoxLayout({
+                style_class: 'di-idle-status-row',
+                visible: false,
+                x_align: Clutter.ActorAlign.START,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            const rowIcon = new St.Icon({style_class: 'di-idle-status-icon', y_align: Clutter.ActorAlign.CENTER});
+            const rowLabel = new St.Label({style_class: 'di-idle-status-label', y_align: Clutter.ActorAlign.CENTER});
+            row.add_child(rowIcon);
+            row.add_child(rowLabel);
+            this._idleStatusBox.add_child(row);
+            return [row, rowIcon, rowLabel];
+        };
+        [this._idleBatRow, this._idleBatIcon, this._idleBatLabel] = makeStatusRow();
+        [this._idleBtRow, this._idleBtIcon, this._idleBtLabel] = makeStatusRow();
+        this._idleBtLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+
+        this._idleExpandedEmpty = new St.Widget({visible: false, width: 170, height: 38});
+        this._idleExpanded.add_child(this._idleExpandedText);
+        this._idleExpanded.add_child(this._idleExpandedIconWrap);
+        this._idleExpanded.add_child(this._idleStatusBox);
+        this._idleExpanded.add_child(this._idleExpandedEmpty);
+    }
+
+    _syncIdleClock(active = this._shown) {
+        if (this._idleClockId) {
+            GLib.source_remove(this._idleClockId);
+            this._idleClockId = 0;
+        }
+        if (!active)
+            return;
+        const compactClock = this._idleCompact.visible && this._idleClock.visible;
+        const expandedClock = this._idleExpanded.visible && this._idleExpandedText.visible;
+        if (!compactClock && !expandedClock)
+            return;
+        const update = () => {
+            const now = GLib.DateTime.new_now_local();
+            const hhmm = now.format('%H:%M') ?? '';
+            if (compactClock)
+                this._idleClock.text = hhmm;
+            if (expandedClock) {
+                this._idleExpandedClock.text = hhmm;
+                this._idleExpandedDate.text = now.format('%A, %-d %B') ?? '';
+            }
+            // Align ticks to minute boundaries while capping at 15s to recover quickly after suspend/clock jumps
+            const delay = Math.max(1, Math.min(15, 60 - now.get_second()));
+            this._idleClockId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, delay, () => {
+                this._idleClockId = 0;
+                update();
+                return GLib.SOURCE_REMOVE;
+            });
+        };
+        update();
+    }
+
+    _renderIdleStatus() {
+        const bat = this._batteryStatus;
+        if (bat) {
+            this._idleBatIcon.gicon = toGicon(bat.icon);
+            this._idleBatIcon.style = bat.charging ? 'color: #30d158;' : null;
+            this._idleBatLabel.text = bat.charging ? `Charging · ${bat.percent}%` : `${bat.percent}%`;
+        }
+
+        const bt = this._bluetoothStatus;
+        const connected = bt?.connected ?? [];
+        if (connected.length > 0) {
+            const first = connected[0];
+            this._idleBtIcon.gicon = connected.length === 1
+                ? Gio.ThemedIcon.new_from_names([first.icon, 'bluetooth-active-symbolic'])
+                : toGicon('bluetooth-active-symbolic');
+            this._idleBtIcon.style = 'color: #0a84ff;';
+            this._idleBtLabel.remove_style_class_name('di-idle-status-dim');
+            if (connected.length === 1)
+                this._idleBtLabel.text = first.battery !== null ? `${first.alias} · ${first.battery}%` : first.alias;
+            else
+                this._idleBtLabel.text = `${first.alias} +${connected.length - 1}`;
+        } else {
+            const powered = !!bt?.powered;
+            this._idleBtIcon.gicon = toGicon(powered ? 'bluetooth-active-symbolic' : 'bluetooth-disabled-symbolic');
+            this._idleBtIcon.style = 'color: rgba(255,255,255,0.45);';
+            this._idleBtLabel.add_style_class_name('di-idle-status-dim');
+            this._idleBtLabel.text = powered ? 'Not connected' : 'Bluetooth off';
+        }
     }
 
     _swapTrack(player) {
