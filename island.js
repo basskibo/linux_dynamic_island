@@ -7,6 +7,7 @@ import Graphene from 'gi://Graphene';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 
 import {Nook} from './nook.js';
 
@@ -116,6 +117,371 @@ function drawRing(area, progress, color) {
 
 const toGicon = icon => typeof icon === 'string' ? new Gio.ThemedIcon({name: icon}) : icon;
 
+// Compact system volume control (mute toggle, draggable/scrollable track, percentage)
+const VolumeRow = GObject.registerClass(
+class VolumeRow extends St.BoxLayout {
+    _init(onDragChanged) {
+        super._init({
+            style_class: 'di-volume-row',
+            reactive: true,
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
+            text_direction: Clutter.TextDirection.LTR,
+        });
+        this._onDragChanged = onDragChanged;
+        this._destroyed = false;
+        this._fillIdleId = 0;
+        this._level = 0;
+        this._muted = false;
+        this._lastNonZero = 0.5;
+        this._iconName = 'volume-2';
+        this._dragging = false;
+        this._grabActor = null;
+        this._grab = null;
+        this._eventId = 0;
+        this._mixerControl = null;
+        this._mixerStream = null;
+
+        this.connect('button-release-event', () => Clutter.EVENT_STOP);
+        this.connect('scroll-event', (_actor, event) => this._onScroll(event));
+        this.connect('destroy', () => this._onDestroy());
+
+        this._icon = new St.Icon({gicon: icon('volume-2')});
+        this._muteBtn = new St.Button({
+            style_class: 'di-vol-btn',
+            reactive: true,
+            can_focus: false,
+            accessible_name: 'Mute',
+            y_align: Clutter.ActorAlign.CENTER,
+            child: this._icon,
+        });
+        this._muteBtn.connect('clicked', () => this._toggleMute());
+
+        this._hitArea = new St.Widget({
+            reactive: true,
+            track_hover: true,
+            accessible_name: 'Volume',
+            x_expand: true,
+            height: 22,
+            y_align: Clutter.ActorAlign.CENTER,
+            text_direction: Clutter.TextDirection.LTR,
+            layout_manager: new Clutter.BinLayout(),
+        });
+        this._track = new St.BoxLayout({
+            style_class: 'di-vol-track',
+            x_expand: true,
+            x_align: Clutter.ActorAlign.FILL,
+            height: 6,
+            y_align: Clutter.ActorAlign.CENTER,
+            clip_to_allocation: true,
+            text_direction: Clutter.TextDirection.LTR,
+        });
+        this._fill = new St.Widget({
+            style_class: 'di-vol-fill',
+            x_expand: false,
+            y_expand: true,
+            width: 0,
+        });
+        this._track.add_child(this._fill);
+        this._hitArea.add_child(this._track);
+
+        this._track.connect('notify::width', () => this._scheduleFillSync());
+        this._track.connect('notify::mapped', () => this._scheduleFillSync());
+        this._hitArea.connect('notify::hover', () => this._updateTrackStyle());
+        this._hitArea.connect('button-press-event', (_actor, event) => {
+            if (event.get_button() !== Clutter.BUTTON_PRIMARY)
+                return Clutter.EVENT_PROPAGATE;
+            this._startDrag(event);
+            return Clutter.EVENT_STOP;
+        });
+        this._hitArea.connect('button-release-event', () => Clutter.EVENT_STOP);
+
+        this._percentLabel = new St.Label({
+            style_class: 'di-vol-percent',
+            y_align: Clutter.ActorAlign.CENTER,
+            x_align: Clutter.ActorAlign.END,
+            text: '0%',
+        });
+
+        this.add_child(this._muteBtn);
+        this.add_child(this._hitArea);
+        this.add_child(this._percentLabel);
+        this._initMixer();
+    }
+
+    get dragging() {
+        return this._dragging;
+    }
+
+    _onDestroy() {
+        this._destroyed = true;
+        if (this._fillIdleId) {
+            GLib.source_remove(this._fillIdleId);
+            this._fillIdleId = 0;
+        }
+        this._endDrag();
+        this._mixerStream?.disconnectObject(this);
+        this._mixerStream = null;
+        this._mixerControl?.disconnectObject(this);
+        this._mixerControl = null;
+    }
+
+    _initMixer() {
+        try {
+            this._mixerControl = Volume.getMixerControl();
+            this._mixerControl.connectObject(
+                'state-changed', () => this._bindDefaultSink(),
+                'default-sink-changed', () => this._bindDefaultSink(),
+                this);
+            this._bindDefaultSink();
+        } catch (e) {
+            console.warn(`dynamic-island: volume control unavailable: ${e.message}`);
+        }
+    }
+
+    _bindDefaultSink() {
+        if (this._destroyed)
+            return;
+        this._mixerStream?.disconnectObject(this);
+        this._mixerStream = this._mixerControl?.get_default_sink() ?? null;
+        if (this._mixerStream) {
+            this._mixerStream.connectObject(
+                'notify::volume', () => this._syncFromStream(),
+                'notify::is-muted', () => this._syncFromStream(),
+                this);
+        }
+        this._syncFromStream();
+    }
+
+    _syncFromStream() {
+        if (this._destroyed || this._dragging)
+            return;
+        const max = this._mixerControl?.get_vol_max_norm() || 65536;
+        const muted = !this._mixerStream || this._mixerStream.is_muted;
+        const rawLevel = this._mixerStream ? Math.max(0, Math.min(1, this._mixerStream.volume / max)) : 0;
+        if (rawLevel > 0.005)
+            this._lastNonZero = rawLevel;
+        this._level = muted ? 0 : rawLevel;
+        this._muted = muted || this._level === 0;
+        this._updateDisplay(true);
+    }
+
+    _updateDisplay(animate) {
+        if (this._destroyed)
+            return;
+        const pct = this._muted ? 0 : Math.round(this._level * 100);
+        this._percentLabel.text = `${pct}%`;
+        this._muteBtn.accessible_name = pct === 0 ? 'Unmute' : 'Mute';
+        const nextIcon = pct === 0 ? 'volume-x' : pct <= 35 ? 'volume-1' : 'volume-2';
+        if (nextIcon !== this._iconName) {
+            this._iconName = nextIcon;
+            if (animate && this.visible && this._icon.mapped) {
+                this._icon.remove_all_transitions();
+                this._icon.ease({
+                    opacity: 75,
+                    duration: 75,
+                    mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                    onComplete: () => {
+                        if (this._destroyed || this._iconName !== nextIcon)
+                            return;
+                        this._icon.gicon = icon(nextIcon);
+                        this._icon.ease({opacity: 255, duration: 105, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+                    },
+                });
+            } else {
+                this._icon.remove_all_transitions();
+                this._icon.gicon = icon(nextIcon);
+                this._icon.opacity = 255;
+            }
+        }
+        this._applyFill(animate);
+    }
+
+    _scheduleFillSync() {
+        if (this._destroyed || this._fillIdleId)
+            return;
+        this._fillIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._fillIdleId = 0;
+            this._applyFill(false);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _applyFill(animate) {
+        if (this._destroyed || !this._track.mapped)
+            return;
+        const trackWidth = this._track.width;
+        if (trackWidth <= 0)
+            return;
+        const targetWidth = Math.round(trackWidth * Math.max(0, Math.min(1, this._level)));
+        if (animate && this.visible && !this._dragging) {
+            this._fill.ease({width: targetWidth, duration: 170, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        } else {
+            this._fill.remove_all_transitions();
+            this._fill.width = targetWidth;
+        }
+    }
+
+    _updateTrackStyle() {
+        if (this._destroyed)
+            return;
+        const active = this._hitArea.hover || this._dragging;
+        if (active) {
+            this._track.add_style_class_name('di-vol-track-active');
+            this._percentLabel.add_style_class_name('di-vol-percent-active');
+        } else {
+            this._track.remove_style_class_name('di-vol-track-active');
+            this._percentLabel.remove_style_class_name('di-vol-percent-active');
+        }
+        this._track.ease({height: active ? 7 : 6, duration: 160, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    _onScroll(event) {
+        if (event.get_flags() & Clutter.EventFlags.FLAG_POINTER_EMULATED)
+            return Clutter.EVENT_STOP;
+        const dir = event.get_scroll_direction();
+        let delta = 0;
+        if (dir === Clutter.ScrollDirection.UP) {
+            delta = 0.04;
+        } else if (dir === Clutter.ScrollDirection.DOWN) {
+            delta = -0.04;
+        } else if (dir === Clutter.ScrollDirection.SMOOTH) {
+            const [, dy] = event.get_scroll_delta();
+            if (!dy)
+                return Clutter.EVENT_STOP;
+            const sign = (event.get_scroll_flags() & Clutter.ScrollFlags.INVERTED) ? 1 : -1;
+            delta = Math.max(-0.05, Math.min(0.05, sign * dy * 0.04));
+        } else {
+            return Clutter.EVENT_PROPAGATE;
+        }
+        if (Math.abs(delta) >= 0.001)
+            this._setVolume(this._level + delta, true);
+        return Clutter.EVENT_STOP;
+    }
+
+    _setVolume(level, animate = false) {
+        if (this._destroyed)
+            return;
+        const clamped = Math.max(0, Math.min(1, level));
+        if (clamped > 0.005)
+            this._lastNonZero = clamped;
+        this._level = clamped;
+        this._muted = clamped === 0;
+        this._updateDisplay(animate && !this._dragging);
+        if (!this._mixerStream || !this._mixerControl)
+            return;
+        const max = this._mixerControl.get_vol_max_norm() || 65536;
+        const volume = Math.round(clamped * max);
+        if (volume < 1) {
+            this._mixerStream.volume = 0;
+            if (!this._mixerStream.is_muted)
+                this._mixerStream.change_is_muted(true);
+        } else {
+            this._mixerStream.volume = volume;
+            if (this._mixerStream.is_muted)
+                this._mixerStream.change_is_muted(false);
+        }
+        this._mixerStream.push_volume();
+    }
+
+    _toggleMute() {
+        if (!this._mixerStream && this._mixerControl)
+            this._bindDefaultSink();
+        if (!this._mixerStream || !this._mixerControl)
+            return;
+        const muted = this._mixerStream.is_muted || this._mixerStream.volume === 0;
+        const max = this._mixerControl.get_vol_max_norm() || 65536;
+        if (muted) {
+            if (this._mixerStream.volume === 0) {
+                const restore = Math.max(0.05, Math.min(1, this._lastNonZero || 0.35));
+                this._mixerStream.volume = Math.round(restore * max);
+                this._mixerStream.push_volume();
+            }
+            this._mixerStream.change_is_muted(false);
+        } else {
+            this._lastNonZero = Math.max(0.05, Math.min(1, this._mixerStream.volume / max));
+            this._mixerStream.change_is_muted(true);
+        }
+    }
+
+    _setVolumeFromEvent(event) {
+        const [stageX] = event.get_coords();
+        const [trackX] = this._track.get_transformed_position();
+        const [transformedW] = this._track.get_transformed_size();
+        const width = transformedW > 0 ? transformedW : this._track.width;
+        if (width > 0)
+            this._setVolume(Math.max(0, Math.min(1, (stageX - trackX) / width)));
+    }
+
+    _startDrag(event) {
+        if (this._destroyed)
+            return;
+        this._endDrag();
+        this._dragging = true;
+        this._grabActor = new Clutter.Actor({width: 0, height: 0, reactive: true});
+        Main.uiGroup.add_child(this._grabActor);
+        this._grab = global.stage.grab(this._grabActor);
+        this._eventId = this._grabActor.connect('event', (_actor, ev) => this._onDragEvent(ev));
+        this._updateTrackStyle();
+        this._onDragChanged?.(true);
+        this._setVolumeFromEvent(event);
+    }
+
+    _onDragEvent(ev) {
+        try {
+            const type = ev.type();
+            if (type === Clutter.EventType.ENTER || type === Clutter.EventType.LEAVE)
+                return Clutter.EVENT_PROPAGATE;
+            if (type === Clutter.EventType.MOTION || type === Clutter.EventType.TOUCH_UPDATE) {
+                if (type === Clutter.EventType.MOTION && (ev.get_state() & Clutter.ModifierType.BUTTON1_MASK) === 0) {
+                    this._endDrag();
+                    return Clutter.EVENT_STOP;
+                }
+                this._setVolumeFromEvent(ev);
+                return Clutter.EVENT_STOP;
+            }
+            if ((type === Clutter.EventType.BUTTON_RELEASE && ev.get_button() === Clutter.BUTTON_PRIMARY) ||
+                type === Clutter.EventType.TOUCH_END || type === Clutter.EventType.TOUCH_CANCEL) {
+                if (type === Clutter.EventType.BUTTON_RELEASE)
+                    this._setVolumeFromEvent(ev);
+                this._endDrag();
+                return Clutter.EVENT_STOP;
+            }
+            if (type === Clutter.EventType.KEY_PRESS && ev.get_key_symbol() === Clutter.KEY_Escape) {
+                this._endDrag();
+                return Clutter.EVENT_STOP;
+            }
+        } catch (e) {
+            this._endDrag();
+            console.error(e);
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _endDrag() {
+        if (this._eventId && this._grabActor) {
+            this._grabActor.disconnect(this._eventId);
+            this._eventId = 0;
+        }
+        if (this._grab) {
+            this._grab.dismiss();
+            this._grab = null;
+        }
+        if (this._grabActor) {
+            this._grabActor.destroy();
+            this._grabActor = null;
+        }
+        if (!this._dragging)
+            return;
+        this._dragging = false;
+        if (this._destroyed)
+            return;
+        this._updateTrackStyle();
+        this._syncFromStream();
+        this._onDragChanged?.(false);
+    }
+});
+
 export const Island = GObject.registerClass(
 class Island extends St.BoxLayout {
     _init(settings) {
@@ -127,6 +493,7 @@ class Island extends St.BoxLayout {
             clip_to_allocation: true,
             pivot_point: new Graphene.Point({x: 0.5, y: 0.5}),
         });
+        this.layout_manager.orientation = Clutter.Orientation.VERTICAL;
         this._settings = settings;
         this._player = null;
         this._playing = false;
@@ -152,8 +519,11 @@ class Island extends St.BoxLayout {
         this._phase = 0;
         this._accent = accentGradient(settings.get_string('accent-color'));
 
+        this._topRow = new St.BoxLayout({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        this.add_child(this._topRow);
+
         this._art = new St.Bin({style_class: 'di-art', pivot_point: new Graphene.Point({x: 0.5, y: 0.5})});
-        this.add_child(this._art);
+        this._topRow.add_child(this._art);
 
         // Gap the clock shows through in notch mode
         this._notch = new St.Widget({visible: false, x_expand: true});
@@ -178,13 +548,13 @@ class Island extends St.BoxLayout {
         this._media = new St.BoxLayout({style_class: 'di-media', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this._media.layout_manager.orientation = Clutter.Orientation.VERTICAL;
         this._media.add_child(this._text);
-        this.add_child(this._media);
-        this.add_child(this._notch);
+        this._topRow.add_child(this._media);
+        this._topRow.add_child(this._notch);
 
         this._eq = new St.DrawingArea({height: EQ_HEIGHT, y_align: Clutter.ActorAlign.CENTER});
         this._eq.connect('repaint', area => this._drawEq(area));
         this._eq.width = this._eqWidth();
-        this.add_child(this._eq);
+        this._topRow.add_child(this._eq);
         this._eqTimeline = new Clutter.Timeline({actor: this._eq, duration: 1000, repeat_count: -1});
         this._eqTimeline.connect('new-frame', () => this._stepEq(this._eqTimeline.get_delta() / 1000));
 
@@ -198,7 +568,7 @@ class Island extends St.BoxLayout {
 
 
         this._indicatorBox = new St.BoxLayout({style_class: 'di-indicators', visible: false, y_align: Clutter.ActorAlign.CENTER});
-        this.add_child(this._indicatorBox);
+        this._topRow.add_child(this._indicatorBox);
 
         this._toastBox = new St.BoxLayout({style_class: 'di-toast', visible: false, y_align: Clutter.ActorAlign.CENTER});
         this._toastIcon = new St.Icon({style_class: 'di-toast-icon'});
@@ -215,7 +585,11 @@ class Island extends St.BoxLayout {
         this._toastBox.add_child(this._toastIcon);
         this._toastBox.add_child(this._toastBar);
         this._toastBox.add_child(this._toastLabel);
-        this.add_child(this._toastBox);
+        this._topRow.add_child(this._toastBox);
+
+        this._volumeRow = this._createVolumeRow();
+        this._volumeRow.visible = false;
+        this.add_child(this._volumeRow);
 
         // In the top bar notch the expanded island is the nook: views with tabs
         this._nook = new Nook(this, key => this._morph(() => this._nook.show(key)), key => this._openNook(key));
@@ -452,6 +826,8 @@ class Island extends St.BoxLayout {
     }
 
     vfunc_button_release_event(event) {
+        if (this._volDragging)
+            return Clutter.EVENT_STOP;
         if (event.get_button() !== Clutter.BUTTON_PRIMARY)
             return Clutter.EVENT_PROPAGATE;
         // In the notch clicks open the nook; inside it only its buttons react
@@ -472,6 +848,46 @@ class Island extends St.BoxLayout {
         const button = new St.Button({style_class: 'di-btn', child: new St.Icon({gicon: icon(name)})});
         button.connect('clicked', callback);
         return button;
+    }
+
+    _createVolumeRow() {
+        return new VolumeRow(dragging => this._onVolDragChanged(dragging));
+    }
+
+    get _volDragging() {
+        return this._volumeRow.dragging || !!this._nook?.music.volume.dragging;
+    }
+
+    _onVolDragChanged(dragging) {
+        if (dragging) {
+            if (this._hoverId) {
+                GLib.source_remove(this._hoverId);
+                this._hoverId = 0;
+            }
+            return;
+        }
+        if (this._expanded && !this._nook.busy && !this._isPointerInside())
+            this._setExpanded(false);
+    }
+
+    _isPointerInside() {
+        if (!this.mapped || !this.visible)
+            return false;
+        const [px, py] = global.get_pointer();
+        const [ax, ay] = this.get_transformed_position();
+        const [aw, ah] = this.get_transformed_size();
+        if (aw > 0 && ah > 0 && px >= ax && px <= ax + aw && py >= ay && py <= ay + ah)
+            return true;
+        if (this._isNotch()) {
+            const dateMenu = Main.panel.statusArea.dateMenu;
+            if (dateMenu?.mapped && !dateMenu.menu.isOpen) {
+                const [dx, dy] = dateMenu.get_transformed_position();
+                const [dw, dh] = dateMenu.get_transformed_size();
+                if (dw > 0 && dh > 0 && px >= dx && px <= dx + dw && py >= dy && py <= dy + dh)
+                    return true;
+            }
+        }
+        return false;
     }
 
     // source is the app playing: {name, icon}
@@ -583,6 +999,7 @@ class Island extends St.BoxLayout {
             const music = this._hasMusic && !this._toastActive && !nook;
             const expanded = music && this._expanded;
             const notch = this._isNotch() && !expanded && !nook;
+            this._topRow.visible = !nook;
             this._art.visible = music && (expanded || this._settings.get_boolean('art-compact'));
             this._text.visible = music && !notch;
             this._media.visible = music && !notch;
@@ -591,6 +1008,7 @@ class Island extends St.BoxLayout {
             this._artist.visible = expanded;
             this._source.visible = expanded && !!this._sourceLabel.text;
             this._controls.visible = expanded;
+            this._volumeRow.visible = expanded;
             this._eq.visible = music && !expanded;
             this._indicatorBox.visible = !this._toastActive && !nook && hasIndicators;
             this._toastBox.visible = this._toastActive;
@@ -633,13 +1051,15 @@ class Island extends St.BoxLayout {
         const hover = this._isNotch()
             ? (this.hover || dateMenu.hover) && !dateMenu.menu.isOpen
             : this.hover;
-        if (!hover && this._nook.busy)
+        if (!hover && (this._nook.busy || this._volDragging))
             return;
         // In click mode hovering only closes the details (when the pointer leaves); the notch opens on hover like a real one
         if (hover && this._settings.get_string('expand-on') === 'click' && !this._hasNook())
             return;
         this._hoverId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, hover ? 90 : 220, () => {
             this._hoverId = 0;
+            if (this._volDragging)
+                return GLib.SOURCE_REMOVE;
             this._setExpanded(hover);
             return GLib.SOURCE_REMOVE;
         });
@@ -657,7 +1077,7 @@ class Island extends St.BoxLayout {
         if (this._toastActive || (!this._hasMusic && !this._hasNook()))
             return;
         // Newly revealed content fades in once the island has started growing
-        const nook = this._hasNook() ? [this._nook] : [this._source, this._artist, this._controls];
+        const nook = this._hasNook() ? [this._nook] : [this._source, this._artist, this._controls, this._volumeRow];
         for (const actor of expanded ? nook : [this._eq]) {
             actor.opacity = 0;
             actor.ease({opacity: 255, duration: 250, delay: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
@@ -720,8 +1140,9 @@ class Island extends St.BoxLayout {
         // Width 0 = size to content, below 0 is handled by the layouts; music layouts only, toasts keep their own size
         const minWidth = this._hasMusic && !this._toastActive ? this._settings.get_int('width') : 0;
         this._text.style = `max-width: ${this._settings.get_int('text-width')}px;`;
+        this._topRow.style = `spacing: ${px(geometry.spacing)};`;
         this.style = `border-radius: ${top} ${top} ${bottom} ${bottom}; padding: ${geometry.padding.map(px).join(' ')};` +
-            ` spacing: ${px(geometry.spacing)};` + (minWidth > 0 ? ` min-width: ${minWidth}px;` : '');
+            ` spacing: ${this._volumeRow.visible ? '10px' : '0px'};` + (minWidth > 0 ? ` min-width: ${minWidth}px;` : '');
         const artSize = Math.round(geometry.artSize);
         this._art.set_size(artSize, artSize);
         const border = ART_BORDER[this._settings.get_string('art-border')]?.(this._settings);
@@ -944,7 +1365,7 @@ class Island extends St.BoxLayout {
         if (this._isNotch()) {
             // Line the gap (or the whole expanded island) up with the clock
             const clock = Main.panel.statusArea.dateMenu.container;
-            const anchor = this._notch.visible ? this._notch.x + this._notch.width / 2 : this.width / 2;
+            const anchor = this._notch.visible ? this._topRow.x + this._notch.x + this._notch.width / 2 : this.width / 2;
             this.set_position(Math.round(clock.x + clock.width / 2 - this._slot.x - anchor),
                 Math.max(0, Math.round((Main.panel.height - this.height) / 2)));
             return;

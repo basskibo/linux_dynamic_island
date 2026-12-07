@@ -57,6 +57,8 @@ class MusicView extends St.BoxLayout {
             this._controls.add_child(button);
         });
         this.add_child(this._controls);
+        this.volume = island._createVolumeRow();
+        this.add_child(this.volume);
         this._shuffleOn = false;
         this._shuffleBus = null;
         this.connect('destroy', () => (this._destroyed = true));
