@@ -41,6 +41,8 @@ const FEATURES = [
     ['show-recording', 'Screen recording'],
     ['show-bluetooth', 'Bluetooth devices'],
     ['show-progress', 'Download and copy progress'],
+    ['show-kimi-code', 'Kimi Code (Working, Approve, Reply, Done)'],
+    ['show-kimi-working', 'Kimi Code Working chip'],
 ];
 
 export default class DynamicIslandPrefs extends ExtensionPreferences {

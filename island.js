@@ -137,6 +137,8 @@ class Island extends St.BoxLayout {
         this._indicators = new Map();
         this._toastActive = false;
         this._toastId = 0;
+        this._toastClick = null;
+        this._toastSource = null;
         this._hoverId = 0;
         this._timeline = null;
         this._layouts = buildLayouts(settings);
@@ -454,6 +456,12 @@ class Island extends St.BoxLayout {
     vfunc_button_release_event(event) {
         if (event.get_button() !== Clutter.BUTTON_PRIMARY)
             return Clutter.EVENT_PROPAGATE;
+        if (this._toastActive && this._toastClick) {
+            const click = this._toastClick;
+            this.dismissToast(this._toastSource);
+            click();
+            return Clutter.EVENT_STOP;
+        }
         // In the notch clicks open the nook; inside it only its buttons react
         if (this._isNotch()) {
             this._setExpanded(true);
@@ -499,8 +507,30 @@ class Island extends St.BoxLayout {
         this._tickEq();
     }
 
+    // Non-null while a toast is showing ('kimi', or 'default' for untagged toasts)
+    get activeToastSource() {
+        return this._toastActive ? (this._toastSource ?? 'default') : null;
+    }
+
+    // Dismisses only matching toasts; untagged toasts (volume, battery) are left alone
+    dismissToast(source = null) {
+        if (!this._toastActive || (source !== null && this._toastSource !== source))
+            return;
+        if (this._toastId) {
+            GLib.source_remove(this._toastId);
+            this._toastId = 0;
+        }
+        this._toastActive = false;
+        this._toastClick = null;
+        this._toastSource = null;
+        this._toastBox.opacity = 255;
+        this._refresh();
+    }
+
     // Temporary takeover of the island (volume, brightness, charger, Bluetooth)
-    toast(icon, text, {level = null, color = null, duration = 2500} = {}) {
+    toast(icon, text, {level = null, color = null, duration = 2500, onClick = null, source = null} = {}) {
+        this._toastClick = onClick;
+        this._toastSource = source;
         this._toastIcon.gicon = toGicon(icon);
         this._toastIcon.style = color ? `color: ${color};` : null;
         this._toastLabel.text = text;
@@ -521,6 +551,8 @@ class Island extends St.BoxLayout {
         this._toastId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, duration, () => {
             this._toastId = 0;
             this._toastActive = false;
+            this._toastClick = null;
+            this._toastSource = null;
             this._refresh();
             return GLib.SOURCE_REMOVE;
         });
