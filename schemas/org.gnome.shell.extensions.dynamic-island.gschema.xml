@@ -146,5 +146,13 @@
       <default>true</default>
       <summary>Show download and file copy progress</summary>
     </key>
+    <key name="show-kimi-code" type="b">
+      <default>true</default>
+      <summary>Show Kimi Code status (Working, Approve, Reply, Done) in the island</summary>
+    </key>
+    <key name="show-kimi-working" type="b">
+      <default>true</default>
+      <summary>Keep the Kimi Code Working chip visible while a turn runs</summary>
+    </key>
   </schema>
 </schemalist>

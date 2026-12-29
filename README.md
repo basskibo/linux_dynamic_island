@@ -47,6 +47,80 @@ and the *Basic* mode keeps the notch a plain music island, as before 3.7:
 
 When the notch isn't running or nobody answers, the hook stays silent and Claude Code asks in the terminal.
 
+
+### Kimi Code
+
+Shows four short statuses from [Kimi Code](https://www.kimi.com/code/) in the island (works in any position):
+*Working* (stays while the turn runs), *Approve* (a permission request is waiting), *Reply* (Kimi asks a
+question with `AskUserQuestion`) and *Done* (turn finished). Click a chip or popup to focus the Kimi Code
+window and answer there. *Approve* and *Reply* disappear after 30 seconds if unanswered, and never replace
+another popup such as volume or battery. Approving or denying itself stays in Kimi Code: Kimi's hooks do
+not let an external hook force-allow a command, so nothing is auto-approved from the island.
+
+Turn the status chip or all notifications off in the settings. Add the hooks to `~/.kimi-code/config.toml`
+(the TOML command expands `$HOME` in the shell):
+
+```toml
+[[hooks]]
+event = "TurnStarted"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+
+[[hooks]]
+event = "PreToolUse"
+matcher = "AskUserQuestion"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+
+[[hooks]]
+event = "PostToolUse"
+matcher = "AskUserQuestion"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+
+[[hooks]]
+event = "PostToolUseFailure"
+matcher = "AskUserQuestion"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+
+[[hooks]]
+event = "TaskStarted"
+matcher = "question"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+
+[[hooks]]
+event = "PermissionRequest"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+
+[[hooks]]
+event = "PermissionResult"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+
+[[hooks]]
+event = "Stop"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+
+[[hooks]]
+event = "Interrupt"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+
+[[hooks]]
+event = "StopFailure"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+
+[[hooks]]
+event = "SessionEnd"
+command = "gjs -m $HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/kimi/notch-hook.js"
+timeout = 5
+```
+
 The look (black or glass) is in the settings.
 
 ## Install on another computer
